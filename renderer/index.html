@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; connect-src 'none'">
+  <title>Plugin Launcher</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <h1 id="appName">Plugin Launcher</h1>
+      <p class="path" id="vstPath"></p>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" id="btnFolder" type="button">Открыть папку VST3</button>
+      <button class="btn ghost" id="btnRefresh" type="button">Обновить список</button>
+      <button class="btn primary" id="btnUpdateAll" type="button" hidden>Обновить все</button>
+    </div>
+  </header>
+
+  <div class="banner" id="banner" role="status" hidden></div>
+
+  <main>
+    <div class="state" id="state">Загрузка каталога…</div>
+    <ul class="list" id="list"></ul>
+  </main>
+
+  <div class="toast" id="toast" role="alert" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

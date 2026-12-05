@@ -1,0 +1,50 @@
+{
+  "name": "plugin-launcher",
+  "version": "1.0.0",
+  "description": "Лаунчер для скачивания, установки и обновления VST3-плагинов",
+  "main": "main.js",
+  "author": "",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "app.pluginlauncher.desktop",
+    "productName": "Plugin Launcher",
+    "files": [
+      "main.js",
+      "preload.js",
+      "config.json",
+      "src/**/*",
+      "renderer/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis",
+      "artifactName": "Plugin-Launcher-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "category": "public.app-category.music",
+      "artifactName": "Plugin-Launcher-${version}-mac.${ext}"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Audio",
+      "artifactName": "Plugin-Launcher-${version}-linux.${ext}"
+    }
+  }
+}

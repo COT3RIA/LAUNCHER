@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "plugins": [
+    {
+      "id": "coteria",
+      "name": "Coteria",
+      "version": "1.0.0",
+      "vendor": "Your Name",
+      "description": "Бесплатный VST3-плагин: превращает аудио в MIDI.",
+      "changelog": "1.0.0\n- Первый релиз",
+      "homepage": "https://example.com/coteria",
+      "platforms": {
+        "win": {
+          "url": "https://github.com/YOUR-NAME/YOUR-REPO/releases/download/coteria-1.0.0/Coteria-win.zip",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size": 0
+        },
+        "mac": {
+          "url": "https://github.com/YOUR-NAME/YOUR-REPO/releases/download/coteria-1.0.0/Coteria-mac.zip",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "size": 0
+        }
+      }
+    }
+  ]
+}
