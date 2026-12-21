@@ -183,10 +183,35 @@ class Installer {
     await this.save();
   }
 
+  /** Скачивание с тремя попытками: обрывы связи и битые загрузки случаются, особенно при долгих загрузках с GitHub. */
   async download(asset, file, onProgress, signal) {
+    const attempts = this.downloadAttempts || 3;
+    let last;
+    for (let i = 1; i <= attempts; i++) {
+      try {
+        return await this.downloadOnce(asset, file, onProgress, signal);
+      } catch (err) {
+        if (signal && signal.aborted) throw err;
+        if (err && (err.name === 'AbortError' || err.code === 'ABORT_ERR')) throw err;
+        const msg = String((err && err.message) || err);
+        const transient = err && (err.retryable || /fetch failed|terminated|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket|aborted/i.test(msg + ' ' + (err.cause && err.cause.code || '')));
+        last = transient && !err.retryable ? new Error(t('network')) : err;
+        if (!transient || i === attempts) throw last;
+        onProgress({ phase: 'download', received: 0, total: 0 });
+        await new Promise((r) => setTimeout(r, this.retryDelayMs === undefined ? 1500 * i : this.retryDelayMs));
+      }
+    }
+    throw last;
+  }
+
+  async downloadOnce(asset, file, onProgress, signal) {
     if (!isSecureUrl(asset.url)) throw new Error(t('unsafeUrl'));
     const res = await this.fetch(asset.url, { signal, redirect: 'follow' });
-    if (!res.ok) throw new Error(t('downloadStatus', { status: res.status }));
+    if (!res.ok) {
+      const e = new Error(t('downloadStatus', { status: res.status }));
+      e.retryable = res.status >= 500 || res.status === 429;
+      throw e;
+    }
     if (!res.body) throw new Error(t('emptyResponse'));
 
     const total = Number(res.headers.get('content-length')) || asset.size || 0;
@@ -214,7 +239,9 @@ class Installer {
     await pipeline(fs.createReadStream(file), hash, { signal });
     if (asset.sha256 && hash.digest('hex') !== asset.sha256) {
       await fsp.rm(file, { force: true }).catch(() => {});
-      throw new Error(t('checksum'));
+      const e = new Error(t('checksum'));
+      e.retryable = true;
+      throw e;
     }
   }
 
