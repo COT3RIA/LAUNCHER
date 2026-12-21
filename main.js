@@ -94,12 +94,16 @@ function createWindow() {
     opts.titleBarStyle = 'hidden';
     opts.trafficLightPosition = { x: 16, y: 11 };
   } else if (isWin) {
-    opts.titleBarStyle = 'hidden';
-    opts.titleBarOverlay = { color: BG, symbolColor: '#d9cdd0', height: 36 };
+    opts.frame = false; // свои кнопки окна в шапке (см. .winctl в renderer)
   }
   win = new BrowserWindow(opts);
   if (!isMac) Menu.setApplicationMenu(null);
   win.once('ready-to-show', () => win.show());
+  const sendState = () => {
+    if (!win.isDestroyed()) win.webContents.send('win:state', { maximized: win.isMaximized() });
+  };
+  win.on('maximize', sendState);
+  win.on('unmaximize', sendState);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
@@ -239,6 +243,16 @@ function registerIpc() {
       return {};
     })
   );
+
+  // Свои кнопки окна (Windows)
+  const winOf = (e) => BrowserWindow.fromWebContents(e.sender);
+  ipcMain.handle('win:minimize', (e) => winOf(e)?.minimize());
+  ipcMain.handle('win:toggleMaximize', (e) => {
+    const w = winOf(e);
+    if (w) (w.isMaximized() ? w.unmaximize() : w.maximize());
+  });
+  ipcMain.handle('win:close', (e) => winOf(e)?.close());
+  ipcMain.handle('win:isMaximized', (e) => Boolean(winOf(e)?.isMaximized()));
 
   // Обновление самого лаунчера
   let updateInfo = null;

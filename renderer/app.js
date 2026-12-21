@@ -763,6 +763,14 @@ function mainMenu() {
 
 /* ---------- запуск ---------- */
 document.documentElement.dataset.platform = L.platform || '';
+if (L.platform === 'win32') {
+  $('#wcMin').addEventListener('click', () => L.winMinimize());
+  $('#wcMax').addEventListener('click', () => L.winToggleMaximize());
+  $('#wcClose').addEventListener('click', () => L.winClose());
+  const setMax = (m) => document.documentElement.classList.toggle('maximized', Boolean(m));
+  L.onWinState((st) => setMax(st.maximized));
+  L.winIsMaximized().then(setMax).catch(() => {});
+}
 
 $('#searchIcon').append(icon('search', 16, 2));
 $('#filterChevron').append(icon('chevron', 15, 2.4));

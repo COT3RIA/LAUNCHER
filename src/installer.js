@@ -303,7 +303,10 @@ class Installer {
     let code;
     if (rec.detect && rec.detect.length) code = detect.length ? await this.setup.removePaths(detect) : 0;
     else code = await this.setup.runUninstaller(rec.name || id, rec.vendor);
-    if (code === 404) throw new Error(t('noUninstaller'));
+    if (code === 404) {
+      const found = this.setup.describeUninstallers ? this.setup.describeUninstallers() : '';
+      throw new Error(t('noUninstaller') + (found ? ` [${rec.name || id}; ${found}]` : ` [${rec.name || id}]`));
+    }
     if (code !== 0) throw new Error(t('uninstallFailed'));
     for (const f of rec.files || []) await this.removeInstallerFile(f).catch(() => {});
     delete this.state[id];

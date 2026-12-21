@@ -66,7 +66,8 @@ function nameMatches(appName, name) {
  * Название приложения записано в заголовке unins00N.dat (после 64 байт сигнатуры и 128 байт AppId).
  * Возвращает путь к подходящему unins00N.exe или null.
  */
-function findInnoUninstaller(name, dirs = INNO_DIRS) {
+function listInnoUninstallers(dirs = INNO_DIRS) {
+  const out = [];
   const seen = new Set();
   for (const raw of dirs) {
     const dir = expandPath(raw);
@@ -82,19 +83,28 @@ function findInnoUninstaller(name, dirs = INNO_DIRS) {
       if (!/^unins\d+\.dat$/i.test(f)) continue;
       const exe = path.join(dir, f.replace(/\.dat$/i, '.exe'));
       if (!fs.existsSync(exe)) continue;
-      let head;
       try {
         const fd = fs.openSync(path.join(dir, f), 'r');
-        head = Buffer.alloc(320);
+        const head = Buffer.alloc(320);
         fs.readSync(fd, head, 0, 320, 0);
         fs.closeSync(fd);
+        const clean = (b) => b.toString('utf8').split('\0')[0].replace(/[^\p{L}\p{N} ._()-]/gu, '?');
+        out.push({ exe, appName: clean(head.subarray(192, 320)), appId: clean(head.subarray(64, 192)) });
       } catch {
-        continue;
+        /* пропускаем нечитаемый файл */
       }
-      const appName = head.subarray(192, 320).toString('utf8').split('\0')[0];
-      if (appName && nameMatches(appName, name)) return exe;
     }
   }
+  return out;
+}
+
+function describeUninstallers() {
+  const l = listInnoUninstallers();
+  return l.length ? l.map((x) => `${path.basename(x.exe)}: «${x.appName}»`).join('; ') : '';
+}
+
+function findInnoUninstaller(name, dirs = INNO_DIRS) {
+  for (const u of listInnoUninstallers(dirs)) if (u.appName && nameMatches(u.appName, name)) return u.exe;
   return null;
 }
 
@@ -145,4 +155,4 @@ async function removePaths(paths) {
   return 0;
 }
 
-module.exports = { runSetup, receiptVersion, runUninstaller, removePaths, expandPath, isRemovable, findInnoUninstaller };
+module.exports = { runSetup, receiptVersion, runUninstaller, removePaths, expandPath, isRemovable, findInnoUninstaller, describeUninstallers };

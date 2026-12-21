@@ -48,6 +48,7 @@ body {
     var(--bg);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 /* зерно поверх всего окна: чуть «бумажной» фактуры, как у афиши */
 body::after {
@@ -55,7 +56,7 @@ body::after {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  opacity: .07;
+  opacity: .035;
   mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
@@ -66,7 +67,20 @@ button { font: inherit; color: inherit; }
 button:focus-visible, input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 /* ---------- рамка окна ---------- */
-.titlebar { height: 36px; flex: none; -webkit-app-region: drag; }
+.titlebar { height: 36px; flex: none; -webkit-app-region: drag; position: relative; }
+
+/* кнопки окна (Windows): капсула в стиле остального интерфейса */
+.winctl { display: none; position: absolute; top: 6px; right: 10px; gap: 2px; padding: 2px; -webkit-app-region: no-drag;
+  border-radius: 12px; border: 1px solid var(--stroke); background: rgba(255, 255, 255, .035); backdrop-filter: blur(6px); }
+html[data-platform='win32'] .winctl { display: flex; }
+.wc { width: 34px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent;
+  color: #b9a9ae; cursor: pointer; transition: background .15s, color .15s, box-shadow .15s, transform .1s; }
+.wc:hover { background: rgba(255, 255, 255, .11); color: #fff; }
+.wc:active { transform: scale(.94); }
+.wc-close:hover { background: linear-gradient(135deg, var(--hot), var(--hot-2)); color: #fff; box-shadow: 0 0 14px rgba(255, 51, 85, .45); }
+.wc .i-rest { display: none; }
+html.maximized .wc .i-rest { display: block; }
+html.maximized .wc .i-max { display: none; }
 html:not([data-platform='darwin']):not([data-platform='win32']) .titlebar { display: none; }
 html:not([data-platform='darwin']):not([data-platform='win32']) .head { padding-top: 16px; }
 
@@ -223,7 +237,7 @@ html:not([data-platform='darwin']):not([data-platform='win32']) .head { padding-
 .cta:disabled { cursor: default; filter: saturate(.6) brightness(.85); }
 
 /* ---------- содержимое ---------- */
-main { flex: 1; overflow-y: auto; padding: 2px 24px 32px; scroll-behavior: smooth; }
+main { flex: 1; overflow-y: auto; padding: 12px 24px 32px; scroll-behavior: smooth; }
 ::-webkit-scrollbar { width: 9px; }
 ::-webkit-scrollbar-thumb { background: #33252b; border-radius: 9px; border: 2px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover { background: #4a3540; background-clip: padding-box; border: 2px solid transparent; }
@@ -301,7 +315,7 @@ main { flex: 1; overflow-y: auto; padding: 2px 24px 32px; scroll-behavior: smoot
   background: linear-gradient(180deg, var(--card), var(--card-2));
   transition: transform .25s cubic-bezier(.2, .8, .2, 1), border-color .2s, box-shadow .25s;
 }
-.card:hover { transform: translateY(-3px); border-color: #4a2a35; box-shadow: 0 14px 34px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 51, 85, .06); }
+.card:hover { transform: translateY(-2px); border-color: #4a2a35; box-shadow: 0 14px 34px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 51, 85, .06); }
 .card.enter { animation: rise .5s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 38ms); }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 

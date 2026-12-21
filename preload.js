@@ -15,6 +15,11 @@ contextBridge.exposeInMainWorld('launcher', {
   setLang: (lang) => ipcRenderer.invoke('app:setLang', lang),
   checkUpdate: () => ipcRenderer.invoke('app:checkUpdate'),
   applyUpdate: () => ipcRenderer.invoke('app:applyUpdate'),
+  winMinimize: () => ipcRenderer.invoke('win:minimize'),
+  winToggleMaximize: () => ipcRenderer.invoke('win:toggleMaximize'),
+  winClose: () => ipcRenderer.invoke('win:close'),
+  winIsMaximized: () => ipcRenderer.invoke('win:isMaximized'),
+  onWinState: (cb) => ipcRenderer.on('win:state', (_e, st) => cb(st)),
   quit: () => ipcRenderer.invoke('app:quit'),
   onProgress: (cb) => {
     const handler = (_event, data) => cb(data);
