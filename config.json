@@ -1,4 +1,5 @@
 {
   "appName": "COTERIA HUB",
-  "manifestUrl": "https://YOUR-NAME.pages.dev/manifest.json"
+  "manifestUrl": "https://raw.githubusercontent.com/COT3RIA/LAUNCHER/main/manifest.json",
+  "updateRepo": "COT3RIA/LAUNCHER"
 }

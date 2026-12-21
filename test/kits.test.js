@@ -107,3 +107,94 @@ test('kits: установка, обновление, удаление и защ
   await assert.rejects(inst.uninstall('evil'), /вне папки VST3|outside/);
   assert.equal(fs.existsSync(foreign), true);
 });
+
+test('installer-type: запуск, проверка, удаление и отмена', async (t) => {
+  const http = require('http');
+  const crypto = require('crypto');
+  const { makeZip } = require('./helpers');
+  const { Installer } = require('../src/installer');
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const ext = process.platform === 'darwin' ? 'pkg' : 'exe';
+  const zip = makeZip([{ name: `Setup.${ext}`, data: 'FAKE-INSTALLER' }]);
+  const server = http.createServer((q, r) => { r.writeHead(200, { 'Content-Length': zip.length }); r.end(zip); });
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  t.after(() => server.close());
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'inst-'));
+  const sys = path.join(root, 'sys', 'ATM.vst3');
+  const calls = { run: [], removed: [], uninst: 0 };
+  let runCode = 0;
+  let receipt = '1.0.0';
+  const inst = new Installer({
+    vst3Dir: path.join(root, 'VST3'), dataDir: path.join(root, 'data'), tmpDir: path.join(root, 'tmp'), platformKeys: ['linux'],
+    setup: {
+      run: async (f) => { calls.run.push(f); if (runCode === 0) { fs.mkdirSync(sys, { recursive: true }); } return runCode; },
+      receiptVersion: async () => receipt,
+      removePaths: async (ps) => { for (const p of ps) fs.rmSync(p, { recursive: true }); calls.removed.push(...ps); return 0; },
+      runUninstaller: async () => { calls.uninst++; return 0; },
+    },
+  });
+  await inst.init();
+  const url = `http://127.0.0.1:${server.address().port}/a.zip`;
+  const sha256 = crypto.createHash('sha256').update(zip).digest('hex');
+  const plugin = (version, asset) => ({ id: 'atm', name: 'ATM', vendor: 'COTERIA', version, platforms: { linux: { run: 'installer', url, sha256, ...asset } } });
+
+  // отмена пользователем: ничего не запоминаем
+  runCode = 2;
+  await assert.rejects(inst.install(plugin('1.0.0', {})), /Установка не завершена/);
+  assert.equal(inst.getInstalled('atm'), null);
+
+  // успешная установка
+  runCode = 0;
+  await inst.install(plugin('1.0.0', { detect: [sys], receipt: 'x.y' }));
+  assert.equal(calls.run.length, 2);
+  assert.equal(fs.readFileSync(calls.run[1], 'utf8'), 'FAKE-INSTALLER');
+  assert.equal(inst.getInstalled('atm').version, '1.0.0');
+
+  // устаревшая квитанция: установщик закрылся, но обновления не было
+  receipt = '1.0.0';
+  await assert.rejects(inst.install(plugin('1.1.0', { detect: [sys], receipt: 'x.y' })), /не обновился/);
+  assert.equal(inst.getInstalled('atm').version, '1.0.0');
+
+  // плагин удалён вручную -> не считается установленным
+  fs.rmSync(sys, { recursive: true });
+  assert.equal(inst.getInstalled('atm'), null);
+  fs.mkdirSync(sys, { recursive: true });
+  assert.equal(inst.getInstalled('atm').version, '1.0.0');
+
+  // удаление по detect-путям
+  await inst.uninstall('atm');
+  assert.deepEqual(calls.removed, [sys]);
+  assert.equal(inst.getInstalled('atm'), null);
+
+  // без detect удаление идёт через деинсталлятор системы
+  await inst.install(plugin('1.0.0', {}));
+  await inst.uninstall('atm');
+  assert.equal(calls.uninst, 1);
+  assert.equal(inst.getInstalled('atm'), null);
+});
+
+test('setup: защита от удаления чужих путей', () => {
+  const { isRemovable } = require('../src/setup');
+  assert.equal(isRemovable('/Library/Audio/Plug-Ins/VST3/ATM.vst3'), true);
+  assert.equal(isRemovable('/Applications/CAM.app'), true);
+  assert.equal(isRemovable('/Library/Audio/Plug-Ins/VST3'), false);
+  assert.equal(isRemovable('/Users/x/Documents/ATM.vst3'), false);
+  assert.equal(isRemovable('/Applications/Sub/CAM.app'), false);
+  assert.equal(isRemovable('/etc/passwd'), false);
+});
+
+test('updater: берёт только теги vX.Y.Z и пропускает релизы плагинов', async () => {
+  const { checkUpdate } = require('../src/updater');
+  const rel = (tag, names, extra = {}) => ({ tag_name: tag, html_url: `https://x/${tag}`, body: 'n', assets: names.map((n) => ({ name: n, size: 5, browser_download_url: `https://x/${n}`, digest: `sha256:${'a'.repeat(64)}` })), ...extra });
+  const list = [rel('atm-9.9.9', ['a.exe']), rel('v1.3.1', ['COTERIA-HUB-Setup-1.3.1.exe']), rel('v1.4.0', ['COTERIA-HUB-Setup-1.4.0.exe', 'COTERIA-HUB-1.4.0-mac.dmg']), rel('v2.0.0', ['x.exe'], { draft: true })];
+  const fetchImpl = async () => ({ ok: true, json: async () => list });
+  const win = await checkUpdate({ repo: 'a/b', current: '1.3.1', platform: 'win32', fetchImpl });
+  assert.equal(win.version, '1.4.0');
+  assert.match(win.url, /Setup-1\.4\.0\.exe$/);
+  assert.equal(win.sha256, 'a'.repeat(64));
+  assert.equal((await checkUpdate({ repo: 'a/b', current: '1.4.0', platform: 'win32', fetchImpl })), null);
+  assert.match((await checkUpdate({ repo: 'a/b', current: '1.0.0', platform: 'darwin', fetchImpl })).url, /\.dmg$/);
+  assert.equal(await checkUpdate({ repo: 'bad repo', current: '1.0.0', fetchImpl }), null);
+});

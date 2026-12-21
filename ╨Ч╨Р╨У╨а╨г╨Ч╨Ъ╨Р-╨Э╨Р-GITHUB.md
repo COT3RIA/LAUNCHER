@@ -27,11 +27,11 @@
 3. Подожди 5–15 минут. Три задачи (Windows, macOS, Linux) идут параллельно, потом четвёртая публикует результат.
 
 ## 5. Забери установщики
-Открой раздел **Releases** (справа на главной странице репозитория). Там появится релиз `v1.3.0`
+Открой раздел **Releases** (справа на главной странице репозитория). Там появится релиз `v1.4.0`
 с тремя файлами:
-- `COTERIA-HUB-Setup-1.3.0.exe` — Windows
-- `COTERIA-HUB-1.3.0-mac.dmg` — macOS (Intel и Apple Silicon)
-- `COTERIA-HUB-1.3.0-linux.AppImage` — Linux
+- `COTERIA-HUB-Setup-1.4.0.exe` — Windows
+- `COTERIA-HUB-1.4.0-mac.dmg` — macOS (Intel и Apple Silicon)
+- `COTERIA-HUB-1.4.0-linux.AppImage` — Linux
 
 Ссылки на эти файлы постоянные, их можно ставить на кнопки «Скачать» на сайте.
 

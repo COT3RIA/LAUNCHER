@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "plugins": [
+    {
+      "id": "atm",
+      "name": "ATM",
+      "version": "1.0.0",
+      "vendor": "COTERIA",
+      "tagline": {
+        "ru": "Аудио в MIDI",
+        "en": "Audio to MIDI"
+      },
+      "description": {
+        "ru": "Превращает аудио в MIDI: перетащи MP3, WAV или FLAC в окно, получи готовый MIDI-файл и перетащи его в проект. Аккорды, бас и мелодия за один проход. VST3 и Standalone.",
+        "en": "Turns audio into MIDI: drop an MP3, WAV or FLAC into the window, get a ready MIDI file and drag it into your project. Chords, bass and melody in one pass. VST3 and Standalone."
+      },
+      "changelog": {
+        "ru": "1.0.0\n- Первый релиз",
+        "en": "1.0.0\n- First release"
+      },
+      "badge": "NEW",
+      "guide": {
+        "ru": "https://raw.githubusercontent.com/COT3RIA/LAUNCHER/main/guides/ATM_Guide_RU.pdf",
+        "en": "https://raw.githubusercontent.com/COT3RIA/LAUNCHER/main/guides/ATM_Guide_EN.pdf"
+      },
+      "platforms": {
+        "win": {
+          "run": "installer",
+          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/atm-1.0.0/ATM-Installer-Windows.zip",
+          "sha256": "a1d31640345308441bece60d65608c3db7ccac20cc17c267ce21bfd608794870",
+          "size": 17144722
+        },
+        "mac": {
+          "run": "installer",
+          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/atm-1.0.0/ATM-Installer-macOS.zip",
+          "sha256": "d3f42b2cdf44ce8e1fe695516ab5e3c5f2c38d4c948d7f46960e66e07bc4d33e",
+          "size": 10181981,
+          "detect": [
+            "/Library/Audio/Plug-Ins/VST3/ATM.vst3"
+          ],
+          "receipt": "com.coteria.atm"
+        }
+      }
+    },
+    {
+      "id": "cam",
+      "name": "CAM",
+      "version": "1.0.0",
+      "vendor": "COTERIA",
+      "tagline": {
+        "ru": "Веб-камера в DAW",
+        "en": "Your webcam inside the DAW"
+      },
+      "description": {
+        "ru": "Веб-камера прямо в DAW: открой камеру в окне плагина, выбери линзу и фильтр, нажми запись вместе с Play и получи клип со звуком проекта. VST3 и Standalone.",
+        "en": "Your webcam inside the DAW: open the camera in the plugin window, pick a lens and a filter, hit REC along with Play and get a clip with the sound of your project. VST3 and Standalone."
+      },
+      "changelog": {
+        "ru": "1.0.0\n- Первый релиз",
+        "en": "1.0.0\n- First release"
+      },
+      "badge": "NEW",
+      "guide": {
+        "ru": "https://raw.githubusercontent.com/COT3RIA/LAUNCHER/main/guides/CAM_Guide_RU.pdf",
+        "en": "https://raw.githubusercontent.com/COT3RIA/LAUNCHER/main/guides/CAM_Guide_EN.pdf"
+      },
+      "platforms": {
+        "win": {
+          "run": "installer",
+          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/cam-1.0.0/CAM-Installer-Windows.zip",
+          "sha256": "333fc368f53e77b5d36ca56358fd13206cab7727b204a84671a1d748b705ecba",
+          "size": 11152412
+        },
+        "mac": {
+          "run": "installer",
+          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/cam-1.0.0/CAM-Installer-macOS.zip",
+          "sha256": "3e19dfbb1dbab6c3e8451029fc1ae67a7e57a1ef866895962e9e39ee9bd3b6b7",
+          "size": 22913600,
+          "detect": [
+            "/Library/Audio/Plug-Ins/VST3/CAM.vst3",
+            "/Applications/CAM.app"
+          ],
+          "receipt": "com.coteria.cam.vst3"
+        }
+      }
+    },
+    {
+      "id": "reelrec",
+      "name": "ReelRec",
+      "version": "0.5.0",
+      "vendor": "COTERIA",
+      "tagline": {
+        "ru": "Запись DAW в вертикальное видео",
+        "en": "Records your DAW as vertical video"
+      },
+      "description": {
+        "ru": "Записывает экран DAW и его звук вместе с веб-камерой или твоим видео в один клип 9:16 (1080×1920), готовый для Reels, Shorts и TikTok. Без экранного рекордера и монтажа. Только Windows, VST3.",
+        "en": "Record the DAW screen and its sound together with your webcam or your own video, in one 9:16 clip ready for Reels, Shorts and TikTok. No screen recorder and no editing. Windows only, VST3."
+      },
+      "changelog": {
+        "ru": "0.5.0\n- Первый релиз в COTERIA HUB",
+        "en": "0.5.0\n- First release in COTERIA HUB"
+      },
+      "guide": {
+        "ru": "https://raw.githubusercontent.com/COT3RIA/LAUNCHER/main/guides/ReelRec_Guide_RU.pdf",
+        "en": "https://raw.githubusercontent.com/COT3RIA/LAUNCHER/main/guides/ReelRec_Guide_EN.pdf"
+      },
+      "platforms": {
+        "win": {
+          "run": "installer",
+          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/reelrec-1.0.0/ReelRec-Installer-Windows.zip",
+          "sha256": "fdc72fd233736ad434fa8d975a3360df85a2a90e7b206f91eb21d06cc08144dc",
+          "size": 35507604
+        }
+      }
+    }
+  ],
+  "kits": []
+}

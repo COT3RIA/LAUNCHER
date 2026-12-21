@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld('launcher', {
   openLink: (url) => ipcRenderer.invoke('app:openLink', url),
   openGuide: (kind, id, lang) => ipcRenderer.invoke('guide:open', kind, id, lang),
   setLang: (lang) => ipcRenderer.invoke('app:setLang', lang),
+  checkUpdate: () => ipcRenderer.invoke('app:checkUpdate'),
+  applyUpdate: () => ipcRenderer.invoke('app:applyUpdate'),
   quit: () => ipcRenderer.invoke('app:quit'),
   onProgress: (cb) => {
     const handler = (_event, data) => cb(data);

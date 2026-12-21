@@ -314,6 +314,7 @@ function busyView(b) {
     case 'verify': return { pct: 100, label: t('pVerify') };
     case 'extract': return { pct: 100, label: t('pExtract') };
     case 'install': return { pct: 100, label: t('pInstall') };
+    case 'setup': return { pct: null, label: t('pSetup') };
     default: return { pct: null, label: t('pPrep') };
   }
 }
@@ -573,8 +574,42 @@ function render() {
   const notice = $('#notice');
   notice.hidden = !(state.data && state.data.offline);
   if (state.data && state.data.offline) notice.textContent = t('offline', { reason: state.data.offlineReason });
+  renderUpdate();
   renderGrid();
   state.animate = false;
+}
+
+/* ---------- обновление самого лаунчера ---------- */
+function renderUpdate() {
+  const box = $('#update');
+  const u = state.update;
+  box.hidden = !u;
+  if (!u) return;
+  box.replaceChildren();
+  const label = state.updating
+    ? t('updLoading', { pct: state.updating.total > 0 ? `${Math.min(100, Math.round((state.updating.received / state.updating.total) * 100))}%` : fmtMB(state.updating.received || 0) })
+    : t('updAvail', { v: u.version });
+  const btn = h('button', { class: 'upd-btn', type: 'button', onclick: applyUpdate }, t('updBtn'));
+  btn.disabled = Boolean(state.updating);
+  box.append(h('span', {}, label), btn);
+}
+
+async function checkUpdate() {
+  const res = await L.checkUpdate();
+  if (res && res.ok && res.version) {
+    state.update = res;
+    renderUpdate();
+  }
+}
+
+async function applyUpdate() {
+  state.updating = { received: 0, total: 0 };
+  renderUpdate();
+  const res = await L.applyUpdate();
+  state.updating = null;
+  renderUpdate();
+  if (res && res.ok === false) toast(res.error);
+  else toast(t('updOpened'), 'ok');
 }
 
 function applyStatic() {
@@ -755,6 +790,11 @@ document.addEventListener('keydown', (e) => {
 });
 
 L.onProgress((e) => {
+  if (e.kind === 'app') {
+    state.updating = e;
+    renderUpdate();
+    return;
+  }
   const key = keyOf(e.kind, e.id);
   state.busy.set(key, e);
   updateBusy(key);
@@ -763,4 +803,4 @@ L.onProgress((e) => {
 L.setLang(lang);
 applyStatic();
 render();
-load({ first: true });
+load({ first: true }).then(() => checkUpdate());

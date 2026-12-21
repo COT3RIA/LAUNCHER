@@ -8,6 +8,7 @@ const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 const { extractZip } = require('./zip');
 const { isSecureUrl } = require('./manifest');
+const { compareVersions } = require('./version');
 
 const exists = (p) => fsp.access(p).then(() => true, () => false);
 const rmrf = (p) => fsp.rm(p, { recursive: true, force: true });
@@ -42,7 +43,15 @@ class Installer {
    * @param {string} o.tmpDir       рабочая папка для загрузок
    * @param {string[]} o.platformKeys  ключи платформы для текущей ОС
    */
-  constructor({ vst3Dir, dataDir, tmpDir, platformKeys, fetchImpl = globalThis.fetch }) {
+  constructor({ vst3Dir, dataDir, tmpDir, platformKeys, fetchImpl = globalThis.fetch, setup = {} }) {
+    this.setup = {
+      run: async () => 0,
+      receiptVersion: async () => null,
+      runUninstaller: async () => 404,
+      removePaths: async () => 0,
+      expandPath: (x) => x,
+      ...setup,
+    };
     this.vst3Dir = path.resolve(vst3Dir);
     this.dataDir = dataDir;
     this.tmpDir = tmpDir;
@@ -78,11 +87,18 @@ class Installer {
     const rec = this.state[id];
     if (!rec || !Array.isArray(rec.files) || !rec.files.length) return null;
     // Синхронная проверка нужна для быстрого построения списка
+    if (rec.installer) {
+      // установщик сам кладёт плагин в систему: если известно куда, проверяем, что он на месте
+      const d = (rec.detect || []).map((x) => this.setup.expandPath(x));
+      if (d.length && !d.some((x) => fs.existsSync(x))) return null;
+      return rec;
+    }
     return rec.files.every((f) => fs.existsSync(f)) ? rec : null;
   }
 
   /** Удаляет только .vst3 внутри нашей папки: защита от испорченного installed.json. */
   async safeRemove(file) {
+    if (this.isInstallerFile(file)) return this.removeInstallerFile(file);
     const full = path.resolve(file);
     const inside = full.startsWith(this.vst3Dir + path.sep);
     if (!inside || !full.toLowerCase().endsWith('.vst3')) {
@@ -93,6 +109,78 @@ class Installer {
     } catch (err) {
       throw wrapFsError(err);
     }
+  }
+
+  get installersDir() {
+    return path.join(this.dataDir, 'installers');
+  }
+
+  isInstallerFile(file) {
+    return path.resolve(file).startsWith(this.installersDir + path.sep);
+  }
+
+  /** Установщик из архива лежит в нашей папке; удаляем только её содержимое. */
+  async removeInstallerFile(file) {
+    const full = path.resolve(file);
+    await rmrf(path.dirname(full)).catch((err) => {
+      throw wrapFsError(err);
+    });
+  }
+
+  /** Ищет в распакованном архиве установщик: .exe (Windows) или .pkg / .dmg (macOS). */
+  async findInstaller(dir, depth = 3) {
+    const want = process.platform === 'darwin' ? ['.pkg', '.dmg'] : ['.exe', '.msi'];
+    for (const ent of await fsp.readdir(dir, { withFileTypes: true })) {
+      if (ent.name === '__MACOSX') continue;
+      const full = path.join(dir, ent.name);
+      if (ent.isFile() && want.includes(path.extname(ent.name).toLowerCase())) return full;
+    }
+    for (const ent of await fsp.readdir(dir, { withFileTypes: true })) {
+      if (ent.isDirectory() && ent.name !== '__MACOSX' && depth > 0) {
+        const f = await this.findInstaller(path.join(dir, ent.name), depth - 1);
+        if (f) return f;
+      }
+    }
+    return null;
+  }
+
+  async installFromInstaller(plugin, asset, unpacked, onProgress) {
+    const exe = await this.findInstaller(unpacked);
+    if (!exe) throw new Error(t('noInstaller'));
+    const keep = path.join(this.installersDir, plugin.id);
+    await rmrf(keep);
+    await fsp.mkdir(keep, { recursive: true });
+    const target = path.join(keep, path.basename(exe));
+    await fsp.copyFile(exe, target);
+    await fsp.chmod(target, 0o755).catch(() => {});
+
+    onProgress({ phase: 'setup' });
+    const code = await this.setup.run(target);
+    if (code !== 0) {
+      await rmrf(keep).catch(() => {});
+      throw new Error(t('setupFailed'));
+    }
+    if (asset.receipt) {
+      const v = await this.setup.receiptVersion(asset.receipt);
+      if (v !== null && compareVersions(v, plugin.version) < 0) {
+        await rmrf(keep).catch(() => {});
+        throw new Error(t('setupIncomplete'));
+      }
+    }
+    const prev = this.state[plugin.id];
+    if (prev && Array.isArray(prev.files)) {
+      for (const f of prev.files) if (f !== target) await this.safeRemove(f).catch(() => {});
+    }
+    this.state[plugin.id] = {
+      version: plugin.version,
+      files: [target],
+      installer: true,
+      detect: asset.detect || [],
+      name: plugin.name,
+      vendor: plugin.vendor || '',
+      installedAt: new Date().toISOString(),
+    };
+    await this.save();
   }
 
   async download(asset, file, onProgress, signal) {
@@ -119,7 +207,8 @@ class Installer {
     onProgress({ phase: 'download', received, total: total || received });
 
     onProgress({ phase: 'verify' });
-    if (hash.digest('hex') !== asset.sha256) {
+    const got = hash.digest('hex');
+    if (asset.sha256 && got !== asset.sha256) {
       throw new Error(t('checksum'));
     }
   }
@@ -137,6 +226,7 @@ class Installer {
       onProgress({ phase: 'extract' });
       const unpacked = path.join(work, 'unpacked');
       await extractZip(zipPath, unpacked);
+      if (asset.run === 'installer') return await this.installFromInstaller(plugin, asset, unpacked, onProgress);
       const bundles = await findBundles(unpacked);
       if (!bundles.length) throw new Error(t('noVst3'));
 
@@ -175,9 +265,23 @@ class Installer {
     }
   }
 
+  /** Удаление плагина, поставленного собственным установщиком. */
+  async uninstallInstaller(id, rec) {
+    const detect = (rec.detect || []).map((x) => this.setup.expandPath(x)).filter((x) => fs.existsSync(x));
+    let code;
+    if (rec.detect && rec.detect.length) code = detect.length ? await this.setup.removePaths(detect) : 0;
+    else code = await this.setup.runUninstaller(rec.name || id, rec.vendor);
+    if (code === 404) throw new Error(t('noUninstaller'));
+    if (code !== 0) throw new Error(t('uninstallFailed'));
+    for (const f of rec.files || []) await this.removeInstallerFile(f).catch(() => {});
+    delete this.state[id];
+    await this.save();
+  }
+
   async uninstall(id) {
     const rec = this.state[id];
     if (!rec) return;
+    if (rec.installer) return this.uninstallInstaller(id, rec);
     for (const f of rec.files || []) await this.safeRemove(f);
     delete this.state[id];
     await this.save();

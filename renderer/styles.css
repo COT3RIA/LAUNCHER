@@ -542,3 +542,25 @@ button.pill.ok:hover { border-color: #2a6a50; filter: brightness(1.15); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+.notice.upd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-color: rgba(255, 51, 85, .45);
+  background: linear-gradient(90deg, rgba(255, 51, 85, .16), rgba(255, 106, 61, .08));
+  color: var(--text, #fff);
+}
+.notice.upd[hidden] { display: none; }
+.upd-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 16px;
+  font: inherit;
+  font-weight: 800;
+  color: #fff;
+  cursor: pointer;
+  background: linear-gradient(90deg, var(--hot), var(--hot-2));
+}
+.upd-btn:disabled { opacity: .55; cursor: default; }

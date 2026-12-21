@@ -12,6 +12,7 @@ const { vst3Dir, platformKeys } = require('./src/paths');
 const { compareVersions } = require('./src/version');
 const { t, setLang } = require('./src/i18n');
 const { pickLocalized, isMarkdownUrl, loadGuideText } = require('./src/guide');
+const { checkUpdate } = require('./src/updater');
 const { Settings } = require('./src/settings');
 
 const isMac = process.platform === 'darwin';
@@ -239,6 +240,45 @@ function registerIpc() {
     })
   );
 
+  // Обновление самого лаунчера
+  let updateInfo = null;
+  ipcMain.handle(
+    'app:checkUpdate',
+    wrap(async () => {
+      try {
+        updateInfo = await checkUpdate({ repo: config.updateRepo, current: app.getVersion() });
+      } catch {
+        updateInfo = null; // нет сети или лимит GitHub: молча пропускаем
+      }
+      return updateInfo ? { version: updateInfo.version, page: updateInfo.page, notes: updateInfo.notes, size: updateInfo.size } : null;
+    })
+  );
+
+  ipcMain.handle(
+    'app:applyUpdate',
+    wrap(async (event) => {
+      if (!updateInfo) throw new Error(t('pluginNotFound'));
+      const dir = path.join(app.getPath('temp'), 'coteria-hub', 'update');
+      await fs.promises.rm(dir, { recursive: true, force: true });
+      await fs.promises.mkdir(dir, { recursive: true });
+      const file = path.join(dir, decodeURIComponent(path.basename(new URL(updateInfo.url).pathname)));
+      await installers.plugins.download(
+        { url: updateInfo.url, sha256: updateInfo.sha256, size: updateInfo.size },
+        file,
+        (p) => event.sender.send('install:progress', { kind: 'app', id: 'update', ...p })
+      );
+      if (process.platform === 'linux') {
+        shell.showItemInFolder(file);
+        return { quit: false };
+      }
+      const err = await shell.openPath(file);
+      if (err) throw new Error(err);
+      // На Windows установщик не может заменить работающее приложение
+      if (process.platform === 'win32') setTimeout(() => app.quit(), 800);
+      return { quit: process.platform === 'win32' };
+    })
+  );
+
   ipcMain.handle(
     'app:setLang',
     wrap(async (_event, lang) => {
@@ -291,6 +331,7 @@ if (!app.requestSingleInstanceLock()) {
       dataDir,
       tmpDir,
       platformKeys: platformKeys(),
+      setup: require('./src/setup'),
     });
     installers.kits = new KitInstaller({
       kitsDir:

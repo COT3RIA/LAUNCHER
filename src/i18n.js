@@ -36,6 +36,11 @@ const M = {
     en: 'Checksum mismatch: the file is corrupted or has been tampered with. Installation cancelled.',
   },
   noBuild: { ru: 'Для вашей системы нет сборки этого плагина', en: 'There is no build of this plugin for your system' },
+  noInstaller: { ru: 'В архиве нет установщика (.exe / .pkg)', en: 'The archive contains no installer (.exe / .pkg)' },
+  setupFailed: { ru: 'Установка не завершена: установщик закрыт или отменён', en: 'Setup did not finish: the installer was closed or cancelled' },
+  setupIncomplete: { ru: 'Установщик закрылся, но плагин не обновился', en: 'The installer closed but the plugin was not updated' },
+  noUninstaller: { ru: 'Не нашёл удаление плагина. Удалите его через настройки системы', en: 'Could not find the uninstaller. Remove it via system settings' },
+  uninstallFailed: { ru: 'Удаление не завершено', en: 'Uninstall did not finish' },
   noVst3: { ru: 'В архиве нет файлов .vst3', en: 'The archive contains no .vst3 files' },
   emptyKit: { ru: 'В архиве кита нет файлов', en: 'The kit archive is empty' },
   folderTaken: {

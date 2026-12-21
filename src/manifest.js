@@ -79,6 +79,11 @@ function normalizePlugin(p, warnings) {
       url: a.url,
       sha256: a.sha256.toLowerCase(),
       size: Number.isFinite(a.size) && a.size > 0 ? a.size : 0,
+      // run: "installer" — в архиве лежит готовый установщик (.exe/.pkg): лаунчер его скачивает и запускает
+      ...(a.run === 'installer' ? { run: 'installer' } : {}),
+      // detect: где установщик кладёт плагин (для проверки и удаления); receipt: идентификатор пакета macOS
+      ...(Array.isArray(a.detect) ? { detect: a.detect.filter((x) => typeof x === 'string' && x).slice(0, 8) } : {}),
+      ...(typeof a.receipt === 'string' && /^[A-Za-z0-9._-]+$/.test(a.receipt) ? { receipt: a.receipt } : {}),
     };
   }
   if (!Object.keys(platforms).length) {
