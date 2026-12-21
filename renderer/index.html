@@ -4,31 +4,83 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy"
-        content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; connect-src 'none'">
-  <title>Plugin Launcher</title>
+        content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https: data: http://127.0.0.1:*; connect-src 'none'">
+  <title>COTERIA HUB</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="top">
-    <div class="brand">
-      <h1 id="appName">Plugin Launcher</h1>
-      <p class="path" id="vstPath"></p>
-    </div>
-    <div class="actions">
-      <button class="btn ghost" id="btnFolder" type="button">Открыть папку VST3</button>
-      <button class="btn ghost" id="btnRefresh" type="button">Обновить список</button>
-      <button class="btn primary" id="btnUpdateAll" type="button" hidden>Обновить все</button>
-    </div>
-  </header>
+  <div class="app">
+    <div class="titlebar" aria-hidden="true"></div>
 
-  <div class="banner" id="banner" role="status" hidden></div>
+    <header class="head">
+      <div class="brand">
+        <img class="wordmark" src="wordmark.png" alt="COTERIA" height="44">
+        <span class="hub">Hub</span>
+      </div>
 
-  <main>
-    <div class="state" id="state">Загрузка каталога…</div>
-    <ul class="list" id="list"></ul>
-  </main>
+      <nav class="tabs" role="tablist">
+        <button class="tab" role="tab" type="button" data-tab="plugins" aria-selected="true"><span data-i18n="tabPlugins"></span><i class="dot" hidden></i></button>
+        <button class="tab" role="tab" type="button" data-tab="kits" aria-selected="false"><span data-i18n="tabKits"></span><i class="dot" hidden></i></button>
+      </nav>
+
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="ru" aria-pressed="true">RU</button>
+        <span aria-hidden="true">|</span>
+        <button type="button" data-lang="en" aria-pressed="false">ENG</button>
+      </div>
+
+      <button class="avatar" id="btnMenu" type="button" aria-haspopup="menu" aria-expanded="false" data-i18n-aria="menu"></button>
+    </header>
+
+    <div class="toolbar">
+      <label class="search">
+        <span class="search-icon" id="searchIcon"></span>
+        <input id="search" type="search" autocomplete="off" spellcheck="false">
+      </label>
+      <div class="center"><button class="cta" id="btnBulk" type="button" hidden></button></div>
+      <div class="right">
+        <button class="select" id="btnFilter" type="button" aria-haspopup="menu" aria-expanded="false">
+          <span id="filterLabel"></span><span id="filterChevron"></span>
+        </button>
+      </div>
+    </div>
+
+    <main id="scroll">
+      <div class="notice" id="notice" role="status" hidden></div>
+      <section class="banner" id="banner" hidden></section>
+      <ul class="grid" id="grid"></ul>
+      <div class="empty" id="empty" hidden></div>
+    </main>
+  </div>
+
+  <div class="overlay" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <header class="modal-head">
+        <h2 id="modalTitle"></h2>
+        <div class="modal-actions">
+          <button class="chip-btn" id="modalBrowser" type="button" data-i18n="guideBrowser" hidden></button>
+          <button class="icon-btn" id="modalClose" type="button" data-i18n-aria="close"></button>
+        </div>
+      </header>
+      <div class="modal-body md" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="dialog" hidden role="alertdialog" aria-modal="true" aria-labelledby="dialogTitle">
+    <div class="dialog-box">
+      <h2 id="dialogTitle"></h2>
+      <p id="dialogText"></p>
+      <div class="dialog-actions">
+        <button class="chip-btn" id="dialogCancel" type="button" data-i18n="cancel"></button>
+        <button class="chip-btn danger" id="dialogOk" type="button"></button>
+      </div>
+    </div>
+  </div>
 
   <div class="toast" id="toast" role="alert" hidden></div>
+
+  <script src="i18n.js"></script>
+  <script src="markdown.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

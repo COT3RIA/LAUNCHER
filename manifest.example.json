@@ -5,9 +5,19 @@
       "id": "coteria",
       "name": "Coteria",
       "version": "1.0.0",
-      "vendor": "Your Name",
-      "description": "Бесплатный VST3-плагин: превращает аудио в MIDI.",
-      "changelog": "1.0.0\n- Первый релиз",
+      "vendor": "COTERIA",
+      "description": {
+        "ru": "Бесплатный VST3-плагин: превращает аудио в MIDI.",
+        "en": "Free VST3 plugin that converts audio to MIDI."
+      },
+      "changelog": {
+        "ru": "1.0.0\n- Первый релиз",
+        "en": "1.0.0\n- First release"
+      },
+      "guide": {
+        "ru": "https://raw.githubusercontent.com/YOUR-NAME/YOUR-REPO/main/guides/coteria-ru.md",
+        "en": "https://raw.githubusercontent.com/YOUR-NAME/YOUR-REPO/main/guides/coteria-en.md"
+      },
       "homepage": "https://example.com/coteria",
       "platforms": {
         "win": {
@@ -20,7 +30,54 @@
           "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
           "size": 0
         }
-      }
+      },
+      "tagline": {
+        "ru": "Аудио в MIDI",
+        "en": "Audio to MIDI"
+      },
+      "art": "https://raw.githubusercontent.com/YOUR-NAME/YOUR-REPO/main/art/coteria.png",
+      "badge": "NEW"
+    }
+  ],
+  "banner": {
+    "id": "welcome-1",
+    "eyebrow": {
+      "ru": "COTERIA — НОВОЕ",
+      "en": "COTERIA — NEW"
+    },
+    "title": {
+      "ru": "Весь звук для твоего трека в *одном* месте",
+      "en": "All the sound for your track in *one* place"
+    },
+    "text": {
+      "ru": "Бесплатные плагины, драм-киты и сэмпл-паки.",
+      "en": "Free plugins, drum kits and sample packs."
+    },
+    "cta": {
+      "ru": "Подробнее",
+      "en": "Learn more"
+    },
+    "url": "https://example.com"
+  },
+  "kits": [
+    {
+      "id": "night-shift",
+      "name": "Night Shift",
+      "version": "1.0",
+      "tagline": {
+        "ru": "Драм-кит",
+        "en": "Drum kit"
+      },
+      "description": {
+        "ru": "Кики, снейры и хэты для тёмных битов.",
+        "en": "Kicks, snares and hats for dark beats."
+      },
+      "cover": "https://raw.githubusercontent.com/YOUR-NAME/YOUR-REPO/main/art/night-shift.png",
+      "badge": "NEW",
+      "folder": "Night Shift",
+      "url": "https://github.com/YOUR-NAME/YOUR-REPO/releases/download/kits/Night-Shift.zip",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "size": 0
     }
   ]
 }

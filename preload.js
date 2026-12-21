@@ -2,12 +2,18 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('launcher', {
-  list: () => ipcRenderer.invoke('plugins:list'),
-  install: (id) => ipcRenderer.invoke('plugins:install', id),
-  uninstall: (id) => ipcRenderer.invoke('plugins:uninstall', id),
-  cancel: (id) => ipcRenderer.invoke('plugins:cancel', id),
-  openFolder: () => ipcRenderer.invoke('app:openFolder'),
+  platform: process.platform,
+  list: () => ipcRenderer.invoke('catalog:list'),
+  install: (kind, id) => ipcRenderer.invoke('items:install', kind, id),
+  uninstall: (kind, id) => ipcRenderer.invoke('items:uninstall', kind, id),
+  cancel: (kind, id) => ipcRenderer.invoke('items:cancel', kind, id),
+  reveal: (kind, id) => ipcRenderer.invoke('items:reveal', kind, id),
+  openFolder: (which) => ipcRenderer.invoke('app:openFolder', which),
+  selectKitsDir: () => ipcRenderer.invoke('app:selectKitsDir'),
   openLink: (url) => ipcRenderer.invoke('app:openLink', url),
+  openGuide: (kind, id, lang) => ipcRenderer.invoke('guide:open', kind, id, lang),
+  setLang: (lang) => ipcRenderer.invoke('app:setLang', lang),
+  quit: () => ipcRenderer.invoke('app:quit'),
   onProgress: (cb) => {
     const handler = (_event, data) => cb(data);
     ipcRenderer.on('install:progress', handler);

@@ -6,7 +6,9 @@
  * node tools/add-plugin.js --manifest manifest.json --id coteria --name Coteria \
  *   --version 1.0.1 --platform win --file ./Coteria-win.zip \
  *   --url https://github.com/USER/REPO/releases/download/coteria-1.0.1/Coteria-win.zip \
- *   [--vendor "Имя"] [--description "..."] [--changelog "..."] [--homepage https://...]
+ *   [--vendor "Имя"] [--homepage https://...] [--icon https://...png]
+ *   [--description-ru "..."] [--description-en "..."] [--changelog-ru "..."] [--changelog-en "..."]
+ *   [--guide-ru https://.../guide-ru.md] [--guide-en https://.../guide-en.md]
  *
  * Платформы: win, mac, mac-arm64, mac-x64, linux. Команду запускают по разу на каждую платформу.
  */
@@ -55,7 +57,15 @@ function sha256File(file) {
   if (plugin.version !== a.version) plugin.platforms = {};
   plugin.name = a.name;
   plugin.version = a.version;
-  for (const k of ['vendor', 'description', 'changelog', 'homepage', 'icon']) if (a[k]) plugin[k] = a[k];
+  for (const k of ['vendor', 'homepage', 'icon']) if (a[k]) plugin[k] = a[k];
+  // Текстовые поля можно задать одной строкой (--description) или по языкам (--description-ru, --description-en)
+  for (const k of ['description', 'changelog', 'guide']) {
+    if (a[k]) plugin[k] = a[k];
+    const loc = {};
+    if (a[`${k}-ru`]) loc.ru = a[`${k}-ru`];
+    if (a[`${k}-en`]) loc.en = a[`${k}-en`];
+    if (Object.keys(loc).length) plugin[k] = { ...(plugin[k] && typeof plugin[k] === 'object' ? plugin[k] : {}), ...loc };
+  }
 
   plugin.platforms[a.platform] = {
     url: a.url,

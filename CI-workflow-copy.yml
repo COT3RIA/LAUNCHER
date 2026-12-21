@@ -56,6 +56,6 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.tag.outputs.name }}
-          name: Plugin Launcher ${{ steps.tag.outputs.name }}
+          name: COTERIA HUB ${{ steps.tag.outputs.name }}
           target_commitish: ${{ github.sha }}
           files: release/*

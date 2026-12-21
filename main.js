@@ -1,11 +1,22 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
+
+// Для проверок: отдельная папка данных, чтобы не трогать настоящие настройки
+if (process.env.LAUNCHER_USERDATA) app.setPath('userData', process.env.LAUNCHER_USERDATA);
+
 const { loadManifest } = require('./src/manifest');
-const { Installer } = require('./src/installer');
+const { Installer, KitInstaller } = require('./src/installer');
 const { vst3Dir, platformKeys } = require('./src/paths');
 const { compareVersions } = require('./src/version');
+const { t, setLang } = require('./src/i18n');
+const { pickLocalized, isMarkdownUrl, loadGuideText } = require('./src/guide');
+const { Settings } = require('./src/settings');
+
+const isMac = process.platform === 'darwin';
+const isWin = process.platform === 'win32';
+const BG = '#0d0a0b';
 
 function readConfig() {
   let cfg = {};
@@ -16,30 +27,44 @@ function readConfig() {
   }
   // Для отладки: LAUNCHER_MANIFEST_URL=путь/к/manifest.json npm start
   if (process.env.LAUNCHER_MANIFEST_URL) cfg.manifestUrl = process.env.LAUNCHER_MANIFEST_URL;
-  return { appName: 'Plugin Launcher', manifestUrl: '', ...cfg };
+  return { appName: 'COTERIA HUB', manifestUrl: '', ...cfg };
 }
 
 const config = readConfig();
-const running = new Map(); // id -> AbortController
-let installer = null;
+const KINDS = ['plugins', 'kits'];
+const running = new Map(); // "kind:id" -> AbortController
+const installers = {}; // plugins / kits
+let settings = null;
 let current = null; // последний загруженный манифест
 let win = null;
 
-function describe(plugin) {
-  const asset = installer.pickAsset(plugin);
-  const rec = installer.getInstalled(plugin.id);
+const find = (kind, id) => (current && current[kind] ? current[kind].find((x) => x.id === id) : null);
+
+function checkKind(kind) {
+  if (!KINDS.includes(kind)) throw new Error('Unknown item kind');
+  return kind;
+}
+
+function describe(kind, item) {
+  const inst = installers[kind];
+  const asset = inst.pickAsset(item);
+  const rec = inst.getInstalled(item.id);
   let status = 'available';
-  if (rec) status = asset && compareVersions(plugin.version, rec.version) > 0 ? 'update' : 'installed';
+  if (rec) status = asset && compareVersions(item.version, rec.version) > 0 ? 'update' : 'installed';
   else if (!asset) status = 'unsupported';
   return {
-    id: plugin.id,
-    name: plugin.name,
-    version: plugin.version,
-    vendor: plugin.vendor,
-    description: plugin.description,
-    changelog: plugin.changelog,
-    homepage: plugin.homepage,
-    icon: plugin.icon,
+    kind,
+    id: item.id,
+    name: item.name,
+    version: item.version,
+    vendor: item.vendor || '',
+    tagline: item.tagline,
+    description: item.description,
+    changelog: item.changelog || '',
+    homepage: item.homepage,
+    art: item.art || item.icon || '',
+    badge: item.badge,
+    guide: Boolean(item.guide),
     size: asset ? asset.size : 0,
     status,
     installedVersion: rec ? rec.version : null,
@@ -47,24 +72,46 @@ function describe(plugin) {
 }
 
 function createWindow() {
-  win = new BrowserWindow({
-    width: 900,
+  const opts = {
+    width: 1000,
     height: 680,
-    minWidth: 640,
-    minHeight: 480,
+    minWidth: 820,
+    minHeight: 560,
     title: config.appName,
-    backgroundColor: '#0f1114',
+    icon: path.join(__dirname, 'build', 'icon.png'),
+    backgroundColor: BG,
+    show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
-  });
-  if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
+  };
+  // Своя шапка окна: на Mac системные «светофоры» слева, на Windows системные кнопки справа
+  if (isMac) {
+    opts.titleBarStyle = 'hidden';
+    opts.trafficLightPosition = { x: 16, y: 11 };
+  } else if (isWin) {
+    opts.titleBarStyle = 'hidden';
+    opts.titleBarOverlay = { color: BG, symbolColor: '#d9cdd0', height: 36 };
+  }
+  win = new BrowserWindow(opts);
+  if (!isMac) Menu.setApplicationMenu(null);
+  win.once('ready-to-show', () => win.show());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+
+  // Только для разработки: снимки окна (папка dev/ в сборку не попадает)
+  if (process.env.LAUNCHER_SHOT) {
+    win.webContents.once('did-finish-load', () => {
+      require('./dev/shots')(win, process.env.LAUNCHER_SHOT).catch((e) => {
+        console.error(e);
+        app.exit(1);
+      });
+    });
+  }
 }
 
 function registerIpc() {
@@ -73,14 +120,14 @@ function registerIpc() {
       return { ok: true, ...(await fn(...args)) };
     } catch (err) {
       const cancelled = err && (err.name === 'AbortError' || err.code === 'ABORT_ERR');
-      return { ok: false, cancelled, error: cancelled ? 'Установка отменена' : err.message || String(err) };
+      return { ok: false, cancelled, error: cancelled ? t('cancelled') : err.message || String(err) };
     }
   };
 
   ipcMain.handle(
-    'plugins:list',
+    'catalog:list',
     wrap(async () => {
-      if (!config.manifestUrl) throw new Error('В config.json не указан manifestUrl');
+      if (!config.manifestUrl) throw new Error(t('noManifestUrl'));
       const { manifest, offline, error } = await loadManifest({
         source: config.manifestUrl,
         cacheFile: path.join(app.getPath('userData'), 'manifest-cache.json'),
@@ -88,70 +135,138 @@ function registerIpc() {
       current = manifest;
       return {
         appName: config.appName,
-        vst3Dir: installer.vst3Dir,
+        version: app.getVersion(),
+        vst3Dir: installers.plugins.vst3Dir,
+        kitsDir: installers.kits.vst3Dir,
         offline,
         offlineReason: error,
         warnings: manifest.warnings,
-        plugins: manifest.plugins.map(describe),
+        banner: manifest.banner,
+        plugins: manifest.plugins.map((p) => describe('plugins', p)),
+        kits: manifest.kits.map((k) => describe('kits', k)),
       };
     })
   );
 
   ipcMain.handle(
-    'plugins:install',
-    wrap(async (event, id) => {
-      const plugin = current && current.plugins.find((p) => p.id === id);
-      if (!plugin) throw new Error('Плагин не найден в каталоге. Обновите список.');
-      if (running.has(id)) throw new Error('Установка уже идёт');
+    'items:install',
+    wrap(async (event, kind, id) => {
+      checkKind(kind);
+      const item = find(kind, id);
+      if (!item) throw new Error(t('pluginNotFound'));
+      const key = `${kind}:${id}`;
+      if (running.has(key)) throw new Error(t('alreadyRunning'));
       const ctrl = new AbortController();
-      running.set(id, ctrl);
+      running.set(key, ctrl);
       try {
-        await installer.install(plugin, {
+        await installers[kind].install(item, {
           signal: ctrl.signal,
-          onProgress: (p) => event.sender.send('install:progress', { id, ...p }),
+          onProgress: (p) => event.sender.send('install:progress', { kind, id, ...p }),
         });
       } finally {
-        running.delete(id);
+        running.delete(key);
       }
-      return { plugin: describe(plugin) };
+      return {};
     })
   );
 
   ipcMain.handle(
-    'plugins:uninstall',
-    wrap(async (_event, id) => {
-      if (running.has(id)) throw new Error('Дождитесь окончания установки');
-      await installer.uninstall(id);
-      const plugin = current && current.plugins.find((p) => p.id === id);
-      return { plugin: plugin ? describe(plugin) : null };
+    'items:uninstall',
+    wrap(async (_event, kind, id) => {
+      checkKind(kind);
+      if (running.has(`${kind}:${id}`)) throw new Error(t('waitInstall'));
+      await installers[kind].uninstall(id);
+      return {};
     })
   );
 
   ipcMain.handle(
-    'plugins:cancel',
-    wrap(async (_event, id) => {
-      const ctrl = running.get(id);
+    'items:cancel',
+    wrap(async (_event, kind, id) => {
+      const ctrl = running.get(`${checkKind(kind)}:${id}`);
       if (ctrl) ctrl.abort();
       return {};
     })
   );
 
   ipcMain.handle(
+    'items:reveal',
+    wrap(async (_event, kind, id) => {
+      checkKind(kind);
+      const rec = installers[kind].getInstalled(id);
+      if (!rec) throw new Error(t('notInstalled'));
+      if (kind === 'kits') {
+        const err = await shell.openPath(rec.files[0]);
+        if (err) throw new Error(err);
+      } else {
+        shell.showItemInFolder(rec.files[0]);
+      }
+      return {};
+    })
+  );
+
+  ipcMain.handle(
     'app:openFolder',
-    wrap(async () => {
-      await fs.promises.mkdir(installer.vst3Dir, { recursive: true });
-      const err = await shell.openPath(installer.vst3Dir);
+    wrap(async (_event, which) => {
+      const dir = which === 'kits' ? installers.kits.vst3Dir : installers.plugins.vst3Dir;
+      await fs.promises.mkdir(dir, { recursive: true });
+      const err = await shell.openPath(dir);
       if (err) throw new Error(err);
       return {};
     })
   );
 
   ipcMain.handle(
+    'app:selectKitsDir',
+    wrap(async () => {
+      const res = await dialog.showOpenDialog(win, {
+        defaultPath: installers.kits.vst3Dir,
+        properties: ['openDirectory', 'createDirectory'],
+      });
+      if (res.canceled || !res.filePaths[0]) return { changed: false, kitsDir: installers.kits.vst3Dir };
+      await settings.set('kitsDir', res.filePaths[0]);
+      installers.kits.setRoot(res.filePaths[0]);
+      return { changed: true, kitsDir: installers.kits.vst3Dir };
+    })
+  );
+
+  ipcMain.handle(
     'app:openLink',
     wrap(async (_event, url) => {
-      if (typeof url !== 'string' || !/^https:\/\//i.test(url)) throw new Error('Разрешены только https-ссылки');
+      if (typeof url !== 'string' || !/^https:\/\//i.test(url)) throw new Error(t('httpsOnly'));
       await shell.openExternal(url);
       return {};
+    })
+  );
+
+  ipcMain.handle(
+    'app:setLang',
+    wrap(async (_event, lang) => {
+      setLang(lang);
+      return {};
+    })
+  );
+
+  ipcMain.handle(
+    'app:quit',
+    wrap(async () => {
+      app.quit();
+      return {};
+    })
+  );
+
+  ipcMain.handle(
+    'guide:open',
+    wrap(async (_event, kind, id, lang) => {
+      checkKind(kind);
+      const item = find(kind, id);
+      if (!item) throw new Error(t('pluginNotFound'));
+      const url = pickLocalized(item.guide, lang === 'en' ? 'en' : 'ru');
+      if (!url) throw new Error(t('noGuide'));
+      if (isMarkdownUrl(url)) return { kind: 'markdown', url, text: await loadGuideText(url) };
+      if (!/^https:\/\//i.test(url)) throw new Error(t('httpsOnly'));
+      await shell.openExternal(url);
+      return { kind: 'external', url };
     })
   );
 }
@@ -167,13 +282,27 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(async () => {
-    installer = new Installer({
-      vst3Dir: vst3Dir(),
-      dataDir: app.getPath('userData'),
-      tmpDir: path.join(app.getPath('temp'), 'plugin-launcher'),
+    const dataDir = app.getPath('userData');
+    const tmpDir = path.join(app.getPath('temp'), 'coteria-hub');
+    settings = await new Settings(path.join(dataDir, 'settings.json')).load();
+
+    installers.plugins = new Installer({
+      vst3Dir: process.env.LAUNCHER_VST3_DIR || vst3Dir(),
+      dataDir,
+      tmpDir,
       platformKeys: platformKeys(),
     });
-    await installer.init();
+    installers.kits = new KitInstaller({
+      kitsDir:
+        process.env.LAUNCHER_KITS_DIR ||
+        settings.get('kitsDir') ||
+        path.join(app.getPath('documents'), 'COTERIA HUB', 'Kits'),
+      dataDir,
+      tmpDir,
+    });
+    await installers.plugins.init();
+    await installers.kits.init();
+
     registerIpc();
     createWindow();
     app.on('activate', () => {
@@ -183,6 +312,6 @@ if (!app.requestSingleInstanceLock()) {
 
   app.on('window-all-closed', () => {
     for (const ctrl of running.values()) ctrl.abort();
-    if (process.platform !== 'darwin') app.quit();
+    if (!isMac) app.quit();
   });
 }

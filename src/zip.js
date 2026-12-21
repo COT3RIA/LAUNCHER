@@ -1,4 +1,5 @@
 'use strict';
+const { t } = require('./i18n');
 /**
  * Минимальный распаковщик zip без внешних зависимостей.
  * Поддерживает методы stored и deflate, права доступа Unix и симлинки.
@@ -16,7 +17,7 @@ function readAt(fd, pos, len) {
   let got = 0;
   while (got < len) {
     const n = fs.readSync(fd, buf, got, len - got, pos + got);
-    if (n === 0) throw new Error('Повреждённый zip: неожиданный конец файла');
+    if (n === 0) throw new Error(t('zipTruncated'));
     got += n;
   }
   return buf;
@@ -24,7 +25,7 @@ function readAt(fd, pos, len) {
 
 function listEntries(fd, size) {
   const tailLen = Math.min(size, 22 + 65535);
-  if (tailLen < 22) throw new Error('Файл не является zip-архивом');
+  if (tailLen < 22) throw new Error(t('zipNotZip'));
   const tail = readAt(fd, size - tailLen, tailLen);
   let eocd = -1;
   for (let i = tail.length - 22; i >= 0; i--) {
@@ -33,13 +34,13 @@ function listEntries(fd, size) {
       break;
     }
   }
-  if (eocd < 0) throw new Error('Файл не является zip-архивом');
+  if (eocd < 0) throw new Error(t('zipNotZip'));
 
   const count = tail.readUInt16LE(eocd + 10);
   const cdSize = tail.readUInt32LE(eocd + 12);
   const cdOffset = tail.readUInt32LE(eocd + 16);
   if (count === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) {
-    throw new Error('ZIP64 не поддерживается');
+    throw new Error(t('zip64'));
   }
 
   const cd = readAt(fd, cdOffset, cdSize);
@@ -47,7 +48,7 @@ function listEntries(fd, size) {
   let p = 0;
   for (let i = 0; i < count; i++) {
     if (p + 46 > cd.length || cd.readUInt32LE(p) !== 0x02014b50) {
-      throw new Error('Повреждённый zip: ошибка в оглавлении');
+      throw new Error(t('zipCorruptDir'));
     }
     const madeBy = cd.readUInt16LE(p + 4);
     const nameLen = cd.readUInt16LE(p + 28);
@@ -70,18 +71,18 @@ function listEntries(fd, size) {
 
 function dataOffset(fd, e) {
   const lh = readAt(fd, e.offset, 30);
-  if (lh.readUInt32LE(0) !== 0x04034b50) throw new Error('Повреждённый zip: неверный заголовок файла');
+  if (lh.readUInt32LE(0) !== 0x04034b50) throw new Error(t('zipCorruptHeader'));
   return e.offset + 30 + lh.readUInt16LE(26) + lh.readUInt16LE(28);
 }
 
 function safeJoin(root, rel) {
   const norm = rel.replace(/\\/g, '/');
   if (norm.startsWith('/') || /^[a-zA-Z]:/.test(norm) || norm.includes('\0')) {
-    throw new Error(`Небезопасный путь в архиве: ${rel}`);
+    throw new Error(t('zipUnsafePath', { path: rel }));
   }
   const target = path.resolve(root, norm);
   if (target !== root && !target.startsWith(root + path.sep)) {
-    throw new Error(`Небезопасный путь в архиве: ${rel}`);
+    throw new Error(t('zipUnsafePath', { path: rel }));
   }
   return target;
 }
@@ -90,11 +91,11 @@ function readSmall(fd, e) {
   const raw = readAt(fd, dataOffset(fd, e), e.compSize);
   if (e.method === 0) return raw;
   if (e.method === 8) return zlib.inflateRawSync(raw);
-  throw new Error(`Неподдерживаемый метод сжатия: ${e.method}`);
+  throw new Error(t('zipMethod', { method: e.method }));
 }
 
 async function extractEntry(fd, zipPath, root, e) {
-  if (e.flags & 1) throw new Error('Зашифрованные архивы не поддерживаются');
+  if (e.flags & 1) throw new Error(t('zipEncrypted'));
   const target = safeJoin(root, e.name);
 
   if (/[\\/]$/.test(e.name)) {
@@ -108,7 +109,7 @@ async function extractEntry(fd, zipPath, root, e) {
     const linkTarget = readSmall(fd, e).toString('utf8');
     if (process.platform === 'win32') return;
     if (path.isAbsolute(linkTarget) || linkTarget.split(/[\\/]/).includes('..')) {
-      throw new Error(`Небезопасная ссылка в архиве: ${e.name}`);
+      throw new Error(t('zipUnsafeLink', { name: e.name }));
     }
     await fsp.symlink(linkTarget, target);
     return;
@@ -128,7 +129,7 @@ async function extractEntry(fd, zipPath, root, e) {
   } else if (e.method === 8) {
     await pipeline(input, zlib.createInflateRaw(), out);
   } else {
-    throw new Error(`Неподдерживаемый метод сжатия: ${e.method}`);
+    throw new Error(t('zipMethod', { method: e.method }));
   }
   // mode в createWriteStream подпадает под umask, поэтому выставляем явно (важно для исполняемых файлов)
   if (process.platform !== 'win32') await fsp.chmod(target, perm);
@@ -141,7 +142,7 @@ async function extractZip(zipPath, destDir, { maxBytes = 4 * 1024 ** 3 } = {}) {
   try {
     const entries = listEntries(fd, fs.fstatSync(fd).size);
     const total = entries.reduce((s, e) => s + e.size, 0);
-    if (total > maxBytes) throw new Error('Архив слишком большой после распаковки');
+    if (total > maxBytes) throw new Error(t('zipTooBig'));
     for (const e of entries) await extractEntry(fd, zipPath, root, e);
     return entries.length;
   } finally {
