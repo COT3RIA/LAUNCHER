@@ -286,7 +286,7 @@ main { flex: 1; overflow-y: auto; padding: 2px 24px 32px; scroll-behavior: smoot
 .banner-x:hover { background: rgba(255, 255, 255, .1); color: #fff; }
 
 /* сетка карточек */
-.grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); }
+.grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); }
 .grid.kits { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
 
 .card {
@@ -372,7 +372,7 @@ main { flex: 1; overflow-y: auto; padding: 2px 24px 32px; scroll-behavior: smoot
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   position: relative; overflow: hidden;
   border: 0; border-radius: 999px;
-  font-weight: 800; font-size: 13px; letter-spacing: .02em; white-space: nowrap;
+  font-weight: 800; font-size: 13px; letter-spacing: .01em; white-space: nowrap; padding: 0 10px;
   color: #fff; cursor: pointer;
   transition: transform .12s, filter .15s, box-shadow .2s;
 }
@@ -415,6 +415,10 @@ button.pill.ok:hover { border-color: #2a6a50; filter: brightness(1.15); }
 .btn-guide:hover:not(:disabled) .tile { background: #98081f; }
 .btn-guide:active { transform: scale(.97); }
 .btn-guide:disabled { opacity: .6; cursor: default; }
+@container (max-width: 236px) {
+  .foot .pill { font-size: 12.5px; padding: 0 6px; gap: 5px; }
+  .foot .pill.ok svg { display: none; }
+}
 @container (max-width: 196px) {
   .btn-guide .label { display: none; }
   .btn-guide { padding: 0 4px; }

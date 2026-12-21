@@ -4,7 +4,7 @@ const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 const crypto = require('crypto');
-const { Readable } = require('stream');
+const { Readable, Transform } = require('stream');
 const { pipeline } = require('stream/promises');
 const { extractZip } = require('./zip');
 const { isSecureUrl } = require('./manifest');
@@ -183,33 +183,65 @@ class Installer {
     await this.save();
   }
 
+  /** Скачивание с тремя попытками: обрывы связи и битые загрузки случаются, особенно при долгих загрузках с GitHub. */
   async download(asset, file, onProgress, signal) {
+    const attempts = this.downloadAttempts || 3;
+    let last;
+    for (let i = 1; i <= attempts; i++) {
+      try {
+        return await this.downloadOnce(asset, file, onProgress, signal);
+      } catch (err) {
+        if (signal && signal.aborted) throw err;
+        if (err && (err.name === 'AbortError' || err.code === 'ABORT_ERR')) throw err;
+        const msg = String((err && err.message) || err);
+        const transient = err && (err.retryable || /fetch failed|terminated|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket|aborted/i.test(msg + ' ' + (err.cause && err.cause.code || '')));
+        last = transient && !err.retryable ? new Error(t('network')) : err;
+        if (!transient || i === attempts) throw last;
+        onProgress({ phase: 'download', received: 0, total: 0 });
+        await new Promise((r) => setTimeout(r, this.retryDelayMs === undefined ? 1500 * i : this.retryDelayMs));
+      }
+    }
+    throw last;
+  }
+
+  async downloadOnce(asset, file, onProgress, signal) {
     if (!isSecureUrl(asset.url)) throw new Error(t('unsafeUrl'));
     const res = await this.fetch(asset.url, { signal, redirect: 'follow' });
-    if (!res.ok) throw new Error(t('downloadStatus', { status: res.status }));
+    if (!res.ok) {
+      const e = new Error(t('downloadStatus', { status: res.status }));
+      e.retryable = res.status >= 500 || res.status === 429;
+      throw e;
+    }
     if (!res.body) throw new Error(t('emptyResponse'));
 
     const total = Number(res.headers.get('content-length')) || asset.size || 0;
-    const hash = crypto.createHash('sha256');
     let received = 0;
     let lastTick = 0;
-    const body = Readable.fromWeb(res.body);
-    body.on('data', (chunk) => {
-      hash.update(chunk);
-      received += chunk.length;
-      const now = Date.now();
-      if (now - lastTick > 80) {
-        lastTick = now;
-        onProgress({ phase: 'download', received, total });
-      }
+    // Считаем прогресс в Transform, а не слушателем 'data': второй потребитель потока мог
+    // «съедать» куски раньше, чем они попадали в файл (тогда хеш сходился, а файл был битым).
+    const counter = new Transform({
+      transform(chunk, _enc, cb) {
+        received += chunk.length;
+        const now = Date.now();
+        if (now - lastTick > 80) {
+          lastTick = now;
+          onProgress({ phase: 'download', received, total });
+        }
+        cb(null, chunk);
+      },
     });
-    await pipeline(body, fs.createWriteStream(file), { signal });
+    await pipeline(Readable.fromWeb(res.body), counter, fs.createWriteStream(file), { signal });
     onProgress({ phase: 'download', received, total: total || received });
 
+    // Контрольную сумму считаем по файлу на диске, а не по пришедшим данным: проверяется то, что реально записано.
     onProgress({ phase: 'verify' });
-    const got = hash.digest('hex');
-    if (asset.sha256 && got !== asset.sha256) {
-      throw new Error(t('checksum'));
+    const hash = crypto.createHash('sha256');
+    await pipeline(fs.createReadStream(file), hash, { signal });
+    if (asset.sha256 && hash.digest('hex') !== asset.sha256) {
+      await fsp.rm(file, { force: true }).catch(() => {});
+      const e = new Error(t('checksum'));
+      e.retryable = true;
+      throw e;
     }
   }
 

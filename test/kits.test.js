@@ -198,3 +198,53 @@ test('updater: берёт только теги vX.Y.Z и пропускает �
   assert.match((await checkUpdate({ repo: 'a/b', current: '1.0.0', platform: 'darwin', fetchImpl })).url, /\.dmg$/);
   assert.equal(await checkUpdate({ repo: 'bad repo', current: '1.0.0', fetchImpl }), null);
 });
+
+test('download: повторяет попытку после обрыва и битой загрузки', async (t) => {
+  const http = require('http');
+  const crypto = require('crypto');
+  const { makeZip } = require('./helpers');
+  const { Installer } = require('../src/installer');
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const body = makeZip([{ name: 'P.vst3/a.bin', data: 'ok' }]);
+  let hits = 0;
+  const server = http.createServer((q, r) => {
+    hits++;
+    if (hits === 1) { r.writeHead(200, { 'Content-Length': body.length }); r.write(body.subarray(0, 10)); return r.socket.destroy(); } // обрыв
+    if (hits === 2) { const bad = Buffer.from(body); bad[20] ^= 0xff; r.writeHead(200, { 'Content-Length': bad.length }); return r.end(bad); } // битые данные
+    r.writeHead(200, { 'Content-Length': body.length }); r.end(body);
+  });
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  t.after(() => server.close());
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'retry-'));
+  const inst = new Installer({ vst3Dir: path.join(root, 'V'), dataDir: path.join(root, 'd'), tmpDir: path.join(root, 't'), platformKeys: ['linux'] });
+  inst.retryDelayMs = 0;
+  await inst.init();
+  await inst.install({ id: 'p', name: 'P', version: '1', platforms: { linux: { url: `http://127.0.0.1:${server.address().port}/p.zip`, sha256: crypto.createHash('sha256').update(body).digest('hex') } } });
+  assert.equal(hits, 3);
+  assert.equal(inst.getInstalled('p').version, '1');
+});
+
+test('windows: деинсталлятор Inno находится по названию в unins00N.dat', () => {
+  const { findInnoUninstaller } = require('../src/setup');
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inno-'));
+  const dat = (n, appName) => {
+    const b = Buffer.alloc(400);
+    b.write('Inno Setup Uninstall Log (b) 64-bit', 0);
+    b.write('{GUID}', 64);
+    b.write(appName, 192, 'utf8');
+    fs.writeFileSync(path.join(dir, `unins00${n}.dat`), b);
+    fs.writeFileSync(path.join(dir, `unins00${n}.exe`), 'x');
+  };
+  dat(0, 'Other Plugin');
+  dat(1, 'COTERIA ATM');
+  dat(2, 'CAM');
+  assert.equal(findInnoUninstaller('ATM', [dir]), path.join(dir, 'unins001.exe'));
+  assert.equal(findInnoUninstaller('CAM', [dir]), path.join(dir, 'unins002.exe'));
+  assert.equal(findInnoUninstaller('ReelRec', [dir]), null);
+  assert.equal(findInnoUninstaller('ATM', [path.join(dir, 'nope')]), null);
+});

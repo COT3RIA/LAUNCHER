@@ -41,6 +41,7 @@ const M = {
   setupIncomplete: { ru: 'Установщик закрылся, но плагин не обновился', en: 'The installer closed but the plugin was not updated' },
   noUninstaller: { ru: 'Не нашёл удаление плагина. Удалите его через настройки системы', en: 'Could not find the uninstaller. Remove it via system settings' },
   uninstallFailed: { ru: 'Удаление не завершено', en: 'Uninstall did not finish' },
+  network: { ru: 'Соединение с GitHub прервалось. Проверьте интернет и попробуйте ещё раз', en: 'The connection to GitHub was interrupted. Check your internet and try again' },
   noVst3: { ru: 'В архиве нет файлов .vst3', en: 'The archive contains no .vst3 files' },
   emptyKit: { ru: 'В архиве кита нет файлов', en: 'The kit archive is empty' },
   folderTaken: {
