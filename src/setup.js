@@ -66,11 +66,13 @@ try { $p = Start-Process -FilePath $exe -ArgumentList $a -Verb RunAs -Wait -Pass
 
 /** Разрешаем удалять только бандлы .vst3 / .app в стандартных системных папках плагинов. */
 function isRemovable(p) {
-  const full = path.resolve(p);
+  // Пути macOS всегда разбираем как POSIX, на какой бы системе ни шла проверка
+  const full = path.posix.normalize(String(p));
+  if (!full.startsWith('/')) return false;
   const low = full.toLowerCase();
-  const parent = path.basename(path.dirname(full)).toLowerCase();
-  if (low.endsWith('.vst3')) return parent === 'vst3';
-  if (low.endsWith('.app')) return path.dirname(full) === '/Applications';
+  const dir = path.posix.dirname(full);
+  if (low.endsWith('.vst3')) return path.posix.basename(dir).toLowerCase() === 'vst3';
+  if (low.endsWith('.app')) return dir === '/Applications';
   return false;
 }
 
