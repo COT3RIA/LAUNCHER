@@ -87,7 +87,7 @@
     {
       "id": "reelrec",
       "name": "ReelRec",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "vendor": "COTERIA",
       "tagline": {
         "ru": "Запись DAW в вертикальное видео",
@@ -98,8 +98,8 @@
         "en": "Record the DAW screen and its sound together with your webcam or your own video, in one 9:16 clip ready for Reels, Shorts and TikTok. No screen recorder and no editing. VST3 for Windows and Mac."
       },
       "changelog": {
-        "ru": "0.5.0\n- Первый релиз в COTERIA HUB",
-        "en": "0.5.0\n- First release in COTERIA HUB"
+        "ru": "0.7.0\n- Версии для Windows и macOS",
+        "en": "0.7.0\n- Windows and macOS versions"
       },
       "guide": {
         "ru": "https://raw.githubusercontent.com/COT3RIA/LAUNCHER/main/guides/ReelRec_Guide_RU.pdf",
@@ -108,17 +108,15 @@
       "platforms": {
         "win": {
           "run": "installer",
-          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/reelrec-1.0.0/ReelRec-Installer-Windows.zip",
-          "sha256": "fdc72fd233736ad434fa8d975a3360df85a2a90e7b206f91eb21d06cc08144dc",
-          "size": 35507604,
-          "version": "0.5.0"
+          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/reelrec/ReelRec-Installer-Windows.zip",
+          "sha256": "9946c7a9edb64068a823d5aabb34c6b91940376ebdf84861ae8104ac1c2a3254",
+          "size": 35511872
         },
         "mac": {
           "run": "installer",
-          "version": "0.6.0",
-          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/reelrec-mac/ReelRec-Installer-macOS.zip",
-          "sha256": "a800f39abf850c3cc3cec3da52980974c54f6b3de606ab1e20ae7452f1e4a705",
-          "size": 74220885,
+          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/reelrec/ReelRec-Installer-macOS.zip",
+          "sha256": "90a0ccfe975f2bac24a27557f08ddabe424f5fc32c44c0ba4e63d7a1c95b232f",
+          "size": 74228331,
           "detect": [
             "/Library/Audio/Plug-Ins/VST3/ReelRec.vst3"
           ],
