@@ -248,3 +248,24 @@ test('windows: деинсталлятор Inno находится по назв�
   assert.equal(findInnoUninstaller('ReelRec', [dir]), null);
   assert.equal(findInnoUninstaller('ATM', [path.join(dir, 'nope')]), null);
 });
+
+test('setup: модуль отдаёт все функции, которые вызывает Installer (иначе установщик молча не запускается)', () => {
+  const setup = require('../src/setup');
+  for (const name of ['run', 'receiptVersion', 'runUninstaller', 'removePaths', 'expandPath']) {
+    assert.equal(typeof setup[name], 'function', name);
+  }
+});
+
+test('installer-type: если деинсталлятор не найден, запись сбрасывается и возвращается manual', async () => {
+  const { Installer } = require('../src/installer');
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'man-'));
+  const inst = new Installer({ vst3Dir: path.join(root, 'V'), dataDir: path.join(root, 'd'), tmpDir: path.join(root, 't'), platformKeys: ['win'], setup: { runUninstaller: async () => 404 } });
+  await inst.init();
+  inst.state.atm = { version: '1', files: [], installer: true, detect: [], name: 'ATM' };
+  const res = await inst.uninstall('atm');
+  assert.deepEqual(res, { manual: true });
+  assert.equal(inst.getInstalled('atm'), null);
+});

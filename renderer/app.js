@@ -615,6 +615,7 @@ async function applyUpdate() {
 function applyStatic() {
   document.documentElement.lang = lang;
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = t(el.dataset.i18nTitle);
   for (const el of document.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria));
   for (const b of document.querySelectorAll('.lang button')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
 }
@@ -664,6 +665,7 @@ async function remove(kind, p) {
   if (!ok) return;
   const res = await L.uninstall(kind, p.id);
   if (!res.ok) toast(res.error);
+  else if (res.manual) toast(t('uninstallManual'), 'ok');
   await load();
 }
 
@@ -763,6 +765,7 @@ function mainMenu() {
 
 /* ---------- запуск ---------- */
 document.documentElement.dataset.platform = L.platform || '';
+$('#brand').addEventListener('click', () => L.openLink('https://t.me/addlist/K6LKlIp6UWI4Y2Uy'));
 if (L.platform === 'win32') {
   $('#wcMin').addEventListener('click', () => L.winMinimize());
   $('#wcMax').addEventListener('click', () => L.winToggleMaximize());

@@ -26,13 +26,21 @@ function expandPath(p) {
   return s;
 }
 
-/** Запускает установщик и ждёт его завершения. Возвращает код выхода (0 — успех). */
+/** Запускает установщик как обычную программу (окно, запрос прав, предупреждение SmartScreen) и ждёт его закрытия. Код 0 — успех. */
 async function runSetup(file) {
   if (process.platform === 'win32') {
-    // Start-Process -Verb RunAs показывает окно UAC; отказ пользователя даёт код 1223
-    const script =
-      "$ErrorActionPreference='Stop'; try { $p = Start-Process -FilePath $env:HUB_FILE -Verb RunAs -Wait -PassThru; exit $p.ExitCode } catch { exit 1223 }";
-    return run('powershell.exe', [...PS_ARGS, script], { HUB_FILE: file });
+    // start идёт через ShellExecute: система сама показывает запрос администратора и предупреждение о неподписанном файле
+    if (/["\r\n]/.test(file)) return 1;
+    return new Promise((resolve) => {
+      let child;
+      try {
+        child = spawn('cmd.exe', ['/d', '/s', '/c', `start "" /wait "${file}"`], { windowsVerbatimArguments: true, windowsHide: true, stdio: 'ignore' });
+      } catch {
+        return resolve(1);
+      }
+      child.on('error', () => resolve(1));
+      child.on('exit', (code) => resolve(code === null ? 1 : code));
+    });
   }
   if (process.platform === 'darwin') return run('/usr/bin/open', ['-W', file]);
   return run('xdg-open', [file]);
@@ -155,4 +163,4 @@ async function removePaths(paths) {
   return 0;
 }
 
-module.exports = { runSetup, receiptVersion, runUninstaller, removePaths, expandPath, isRemovable, findInnoUninstaller, describeUninstallers };
+module.exports = { run: runSetup, runSetup, receiptVersion, runUninstaller, removePaths, expandPath, isRemovable, findInnoUninstaller, describeUninstallers };

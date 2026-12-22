@@ -80,6 +80,7 @@ function normalizePlugin(p, warnings) {
       sha256: a.sha256.toLowerCase(),
       size: Number.isFinite(a.size) && a.size > 0 ? a.size : 0,
       // run: "installer" — в архиве лежит готовый установщик (.exe/.pkg): лаунчер его скачивает и запускает
+      ...(typeof a.version === 'string' && /^\d+(\.\d+){0,3}$/.test(a.version) ? { version: a.version } : {}), // версия именно этой сборки, если отличается
       ...(a.run === 'installer' ? { run: 'installer' } : {}),
       // detect: где установщик кладёт плагин (для проверки и удаления); receipt: идентификатор пакета macOS
       ...(Array.isArray(a.detect) ? { detect: a.detect.filter((x) => typeof x === 'string' && x).slice(0, 8) } : {}),

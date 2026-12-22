@@ -49,15 +49,16 @@ function checkKind(kind) {
 function describe(kind, item) {
   const inst = installers[kind];
   const asset = inst.pickAsset(item);
+  const ver = (asset && asset.version) || item.version;
   const rec = inst.getInstalled(item.id);
   let status = 'available';
-  if (rec) status = asset && compareVersions(item.version, rec.version) > 0 ? 'update' : 'installed';
+  if (rec) status = asset && compareVersions(ver, rec.version) > 0 ? 'update' : 'installed';
   else if (!asset) status = 'unsupported';
   return {
     kind,
     id: item.id,
     name: item.name,
-    version: item.version,
+    version: ver,
     vendor: item.vendor || '',
     tagline: item.tagline,
     description: item.description,
@@ -180,7 +181,12 @@ function registerIpc() {
     wrap(async (_event, kind, id) => {
       checkKind(kind);
       if (running.has(`${kind}:${id}`)) throw new Error(t('waitInstall'));
-      await installers[kind].uninstall(id);
+      const res = await installers[kind].uninstall(id);
+      if (res && res.manual) {
+        // деинсталлятор неизвестен: открываем системный список приложений
+        if (process.platform === 'win32') shell.openExternal('ms-settings:appsfeatures').catch(() => {});
+        return { manual: true };
+      }
       return {};
     })
   );

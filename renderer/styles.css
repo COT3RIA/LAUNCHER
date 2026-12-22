@@ -95,7 +95,9 @@ html:not([data-platform='darwin']):not([data-platform='win32']) .head { padding-
 }
 .head button, .head a { -webkit-app-region: no-drag; }
 
-.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 10px 4px 4px; margin-left: -4px; border: 1px solid transparent; border-radius: 14px; background: none; cursor: pointer; -webkit-app-region: no-drag; transition: background .18s, border-color .18s, box-shadow .18s, transform .12s; }
+.brand:hover { background: rgba(255, 255, 255, .045); border-color: var(--stroke); box-shadow: 0 0 22px rgba(255, 51, 85, .14); }
+.brand:active { transform: scale(.98); }
 .wordmark { height: 44px; width: auto; display: block; user-select: none; -webkit-user-drag: none; }
 .hub {
   font-weight: 800;

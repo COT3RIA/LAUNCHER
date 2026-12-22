@@ -245,9 +245,16 @@ class Installer {
     }
   }
 
+  /** Версия сборки для этой системы: у Windows и Mac она может отличаться. */
+  effectiveVersion(plugin) {
+    const a = this.pickAsset(plugin);
+    return (a && a.version) || plugin.version;
+  }
+
   async install(plugin, { onProgress = () => {}, signal } = {}) {
     const asset = this.pickAsset(plugin);
     if (!asset) throw new Error(t('noBuild'));
+    plugin = { ...plugin, version: asset.version || plugin.version };
 
     await fsp.mkdir(this.tmpDir, { recursive: true });
     const work = await fsp.mkdtemp(path.join(this.tmpDir, `${plugin.id}-`));
@@ -304,13 +311,17 @@ class Installer {
     if (rec.detect && rec.detect.length) code = detect.length ? await this.setup.removePaths(detect) : 0;
     else code = await this.setup.runUninstaller(rec.name || id, rec.vendor);
     if (code === 404) {
-      const found = this.setup.describeUninstallers ? this.setup.describeUninstallers() : '';
-      throw new Error(t('noUninstaller') + (found ? ` [${rec.name || id}; ${found}]` : ` [${rec.name || id}]`));
+      // Деинсталлятор не найден: плагин нужно убрать средствами системы. Карточку не оставляем «застрявшей»: забываем запись.
+      for (const f of rec.files || []) await this.removeInstallerFile(f).catch(() => {});
+      delete this.state[id];
+      await this.save();
+      return { manual: true };
     }
     if (code !== 0) throw new Error(t('uninstallFailed'));
     for (const f of rec.files || []) await this.removeInstallerFile(f).catch(() => {});
     delete this.state[id];
     await this.save();
+    return {};
   }
 
   async uninstall(id) {

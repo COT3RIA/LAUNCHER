@@ -87,15 +87,15 @@
     {
       "id": "reelrec",
       "name": "ReelRec",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "vendor": "COTERIA",
       "tagline": {
         "ru": "Запись DAW в вертикальное видео",
         "en": "Records your DAW as vertical video"
       },
       "description": {
-        "ru": "Записывает экран DAW и его звук вместе с веб-камерой или твоим видео в один клип 9:16 (1080×1920), готовый для Reels, Shorts и TikTok. Без экранного рекордера и монтажа. Только Windows, VST3.",
-        "en": "Record the DAW screen and its sound together with your webcam or your own video, in one 9:16 clip ready for Reels, Shorts and TikTok. No screen recorder and no editing. Windows only, VST3."
+        "ru": "Записывает экран DAW и его звук вместе с веб-камерой или твоим видео в один клип 9:16 (1080×1920), готовый для Reels, Shorts и TikTok. Без экранного рекордера и монтажа. VST3 для Windows и Mac.",
+        "en": "Record the DAW screen and its sound together with your webcam or your own video, in one 9:16 clip ready for Reels, Shorts and TikTok. No screen recorder and no editing. VST3 for Windows and Mac."
       },
       "changelog": {
         "ru": "0.5.0\n- Первый релиз в COTERIA HUB",
@@ -110,7 +110,19 @@
           "run": "installer",
           "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/reelrec-1.0.0/ReelRec-Installer-Windows.zip",
           "sha256": "fdc72fd233736ad434fa8d975a3360df85a2a90e7b206f91eb21d06cc08144dc",
-          "size": 35507604
+          "size": 35507604,
+          "version": "0.5.0"
+        },
+        "mac": {
+          "run": "installer",
+          "version": "0.6.0",
+          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/reelrec-mac/ReelRec-Installer-macOS.zip",
+          "sha256": "a800f39abf850c3cc3cec3da52980974c54f6b3de606ab1e20ae7452f1e4a705",
+          "size": 74220885,
+          "detect": [
+            "/Library/Audio/Plug-Ins/VST3/ReelRec.vst3"
+          ],
+          "receipt": "com.coteria.reelrec"
         }
       }
     }
