@@ -37,6 +37,7 @@ const M = {
   },
   noBuild: { ru: 'Для вашей системы нет сборки этого плагина', en: 'There is no build of this plugin for your system' },
   noInstaller: { ru: 'В архиве нет установщика (.exe / .pkg)', en: 'The archive contains no installer (.exe / .pkg)' },
+  setupUnchanged: { ru: 'Установщик закрылся без изменений. Прежняя версия осталась на месте.', en: 'Setup closed without changes. The previous version is still installed.' },
   setupFailed: { ru: 'Установка не завершена: установщик закрыт или отменён', en: 'Setup did not finish: the installer was closed or cancelled' },
   setupIncomplete: { ru: 'Установщик закрылся, но плагин не обновился', en: 'The installer closed but the plugin was not updated' },
   noUninstaller: { ru: 'Не нашёл удаление плагина. Удалите его через настройки системы', en: 'Could not find the uninstaller. Remove it via system settings' },

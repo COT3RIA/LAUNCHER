@@ -1,6 +1,6 @@
 {
   "name": "coteria-hub",
-  "version": "1.4.3",
+  "version": "1.4.5",
   "description": "COTERIA HUB: каталог, установка и обновление VST3-плагинов COTERIA",
   "main": "main.js",
   "author": "",
@@ -37,7 +37,8 @@
     },
     "nsis": {
       "oneClick": true,
-      "perMachine": false
+      "perMachine": false,
+      "runAfterFinish": false
     },
     "mac": {
       "target": [
@@ -57,6 +58,7 @@
       "category": "Audio",
       "artifactName": "COTERIA-HUB-${version}-linux.${ext}",
       "icon": "build/icon.png"
-    }
+    },
+    "afterPack": "./build/signature.cjs"
   }
 }

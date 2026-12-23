@@ -210,7 +210,7 @@ function registerIpc() {
         const err = await shell.openPath(rec.files[0]);
         if (err) throw new Error(err);
       } else {
-        shell.showItemInFolder(rec.files[0]);
+        shell.showItemInFolder(rec.bundle || rec.files[0]);
       }
       return {};
     })

@@ -4,6 +4,7 @@ const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 const crypto = require('crypto');
+const { scanBundle, windowsRoots } = require('./scan');
 const { Readable, Transform } = require('stream');
 const { pipeline } = require('stream/promises');
 const { extractZip } = require('./zip');
@@ -82,8 +83,16 @@ class Installer {
     return null;
   }
 
+  scan(id) {
+    if (!this.platformKeys.includes('win')) return undefined;
+    if (this.setup.scanRoots) return scanBundle(id, this.setup.scanRoots);
+    if (process.platform === 'win32') return scanBundle(id, windowsRoots(this.vst3Dir));
+  }
+
   /** Запись об установке, если файлы плагина всё ещё на месте. */
   getInstalled(id) {
+    const disk = this.scan(id);
+    if (disk !== undefined) return disk;
     const rec = this.state[id];
     if (!rec || !Array.isArray(rec.files) || !rec.files.length) return null;
     // Синхронная проверка нужна для быстрого построения списка
@@ -147,6 +156,18 @@ class Installer {
   async installFromInstaller(plugin, asset, unpacked, onProgress) {
     const exe = await this.findInstaller(unpacked);
     if (!exe) throw new Error(t('noInstaller'));
+    const before = this.scan(plugin.id);
+    if (before !== undefined) {
+      // The unpacked installer remains available until the entire setup process exits.
+      onProgress({ phase: 'setup' });
+      const code = await this.setup.run(exe);
+      const after = this.scan(plugin.id);
+      if (code !== 0 || !after) throw new Error(t('setupFailed'));
+      if (compareVersions(after.version, plugin.version) < 0) throw new Error(t('setupIncomplete'));
+      if (before && before.fingerprint === after.fingerprint) throw new Error(t('setupUnchanged'));
+      // Installation status comes from the actual bundle, never a cached setup executable.
+      return;
+    }
     const keep = path.join(this.installersDir, plugin.id);
     await rmrf(keep);
     await fsp.mkdir(keep, { recursive: true });
@@ -325,7 +346,8 @@ class Installer {
   }
 
   async uninstall(id) {
-    const rec = this.state[id];
+    const disk = this.scan(id);
+    const rec = disk === undefined ? this.state[id] : disk;
     if (!rec) return;
     if (rec.installer) return this.uninstallInstaller(id, rec);
     for (const f of rec.files || []) await this.safeRemove(f);

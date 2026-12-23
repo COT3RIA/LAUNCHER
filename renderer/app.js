@@ -493,7 +493,7 @@ function card(kind, p, index = 0) {
   const meta = h(
     'div',
     { class: 'meta' },
-    upgrade ? h('b', {}, `v${p.installedVersion.replace(/^v/i, '')} → v${p.version.replace(/^v/i, '')}`) : `v${p.version.replace(/^v/i, '')}`,
+    upgrade ? h('b', {}, `v${p.installedVersion.replace(/^v/i, '')} → v${p.version.replace(/^v/i, '')}`) : `v${(p.installedVersion || p.version).replace(/^v/i, '')}`,
     p.size ? ` · ${fmtMB(p.size)}` : ''
   );
 
