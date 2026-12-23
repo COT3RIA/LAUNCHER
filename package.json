@@ -1,6 +1,6 @@
 {
   "name": "coteria-hub",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "COTERIA HUB: каталог, установка и обновление VST3-плагинов COTERIA",
   "main": "main.js",
   "author": "",
@@ -23,7 +23,8 @@
       "config.json",
       "src/**/*",
       "renderer/**/*",
-      "build/icon.png"
+      "build/icon.png",
+      "!renderer/spins/*.gif"
     ],
     "directories": {
       "output": "dist",
@@ -35,9 +36,8 @@
       "icon": "build/icon.ico"
     },
     "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true
+      "oneClick": true,
+      "perMachine": false
     },
     "mac": {
       "target": [

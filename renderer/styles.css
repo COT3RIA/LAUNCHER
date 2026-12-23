@@ -585,8 +585,19 @@ button.pill.ok:hover { border-color: #2a6a50; filter: brightness(1.15); }
 }
 .upd-btn:disabled { opacity: .55; cursor: default; }
 
-.card .art.spin-art img, .card:hover .art.spin-art img {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  transform: none; filter: none; pointer-events: none; object-fit: cover;
+.art.spin-art {
+  background:
+    radial-gradient(ellipse 58% 41% at 19% -3%, var(--spin-top), transparent 185%),
+    radial-gradient(ellipse 43% 45% at 102% 107%, var(--spin-bottom), transparent 185%),
+    var(--spin-base);
 }
+.spin-atm { --spin-top: #ab1613; --spin-bottom: #743709; --spin-base: #140d10; --spin-size: 92.93%; }
+.spin-cam { --spin-top: #b84220; --spin-bottom: #772119; --spin-base: #160e0e; --spin-size: 107.58%; }
+.spin-reelrec { --spin-top: #94112c; --spin-bottom: #72260e; --spin-base: #140d10; --spin-size: 93.44%; }
+.card .art.spin-art canvas, .card .art.spin-art img, .card:hover .art.spin-art img {
+  position: absolute; top: 50%; left: 50%; width: auto; height: var(--spin-size);
+  max-width: none; max-height: none; transform: translate(-50%, -50%);
+  filter: none; pointer-events: none; transition: none;
+}
+.art.spin-art img[hidden] { display: none; }
 .art.spin-art:focus-visible { outline: 2px solid #ff4053; }

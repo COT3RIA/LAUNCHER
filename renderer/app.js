@@ -333,21 +333,70 @@ function updateBusy(key) {
 }
 
 function bindSpin(area, path) {
-  let moving;
-  function stop() {
-    if (moving) moving.remove();
-    moving = null;
+  // 10 x 10 transparent WebP atlas. The browser never advances it on its own.
+  const still = area.firstElementChild;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let sheet, canvas, raf, current = 0, active = false;
+  function reset() {
+    cancelAnimationFrame(raf);
+    current = 0;
+    active = false;
+    still.hidden = false;
+    if (canvas) canvas.remove();
+    canvas = sheet = null;
+  }
+  function draw(index) {
+    if (current === index) return;
+    current = index;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, 400, 400);
+    ctx.drawImage(sheet, index % 10 * 400, Math.floor(index / 10) * 400,
+      400, 400, 0, 0, 400, 400);
+    still.hidden = true;
   }
   function play() {
-    if (moving || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const frame = new Image();
-    frame.alt = '';
-    frame.draggable = false;
-    frame.className = 'spin-frame';
-    frame.onerror = () => { if (moving === frame) stop(); };
-    moving = frame;
-    frame.src = path + '.gif';
-    area.append(frame);
+    if (active) return;
+    const ready = canvas && sheet;
+    reset();
+    if (reduced.matches) return;
+    active = true;
+    sheet = ready || new Image();
+    const image = sheet;
+    function begin() {
+      if (!active || image !== sheet || !area.isConnected) return;
+      canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 400;
+      canvas.setAttribute('aria-hidden', 'true');
+      area.append(canvas);
+      const start = performance.now();
+      function tick(now) {
+        if (!area.isConnected || reduced.matches) return reset();
+        draw(Math.floor(Math.max(0, now - start) / 40) % 100);
+        raf = requestAnimationFrame(tick);
+      }
+      raf = requestAnimationFrame(tick);
+    }
+    if (ready) return begin();
+    image.onload = begin;
+    image.onerror = () => { if (image === sheet) reset(); };
+    image.src = path + '.webp';
+  }
+  function stop() {
+    if (!active) return;
+    active = false;
+    cancelAnimationFrame(raf);
+    if (!current || reduced.matches) return reset();
+    const offset = current > 50 ? current - 100 : current;
+    const duration = 140 + 8 * Math.abs(offset);
+    const start = performance.now();
+    function settle(now) {
+      const t = Math.max(0, (now - start) / duration);
+      if (t >= 1 || !area.isConnected || reduced.matches) return reset();
+      const remaining = offset * (1 - t * t * (3 - 2 * t));
+      draw((100 + Math.round(remaining)) % 100);
+      raf = requestAnimationFrame(settle);
+    }
+    raf = requestAnimationFrame(settle);
   }
   area.addEventListener('pointerenter', play);
   area.addEventListener('pointerleave', stop);
@@ -363,7 +412,7 @@ function artBlock(p, kind) {
   const id = p.id;
   if (kind === 'plugins' && ['atm','cam','reelrec'].includes(id)) {
     const path = 'spins/' + id;
-    art.classList.add('spin-art');
+    art.classList.add('spin-art', 'spin-' + id);
     art.tabIndex = 0;
     art.append(h('img', {src: path + '.png', alt: p.name, draggable: 'false'}));
     bindSpin(art, path);
