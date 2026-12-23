@@ -584,3 +584,9 @@ button.pill.ok:hover { border-color: #2a6a50; filter: brightness(1.15); }
   background: linear-gradient(90deg, var(--hot), var(--hot-2));
 }
 .upd-btn:disabled { opacity: .55; cursor: default; }
+
+.card .art.spin-art img, .card:hover .art.spin-art img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  transform: none; filter: none; pointer-events: none; object-fit: cover;
+}
+.art.spin-art:focus-visible { outline: 2px solid #ff4053; }

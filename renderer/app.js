@@ -332,11 +332,42 @@ function updateBusy(key) {
   if (b && pill) paintBusy(pill, b);
 }
 
-function artBlock(p) {
+function bindSpin(area, path) {
+  let moving;
+  function stop() {
+    if (moving) moving.remove();
+    moving = null;
+  }
+  function play() {
+    if (moving || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const frame = new Image();
+    frame.alt = '';
+    frame.draggable = false;
+    frame.className = 'spin-frame';
+    frame.onerror = () => { if (moving === frame) stop(); };
+    moving = frame;
+    frame.src = path + '.gif';
+    area.append(frame);
+  }
+  area.addEventListener('pointerenter', play);
+  area.addEventListener('pointerleave', stop);
+  area.addEventListener('pointercancel', stop);
+  area.addEventListener('focus', play);
+  area.addEventListener('blur', stop);
+}
+
+function artBlock(p, kind) {
   const art = h('div', { class: 'art' });
   const placeholder = () =>
     h('div', { class: 'art-ph' }, h('span', {}, p.name.trim().charAt(0).toUpperCase()));
-  if (p.art) {
+  const id = p.id;
+  if (kind === 'plugins' && ['atm','cam','reelrec'].includes(id)) {
+    const path = 'spins/' + id;
+    art.classList.add('spin-art');
+    art.tabIndex = 0;
+    art.append(h('img', {src: path + '.png', alt: p.name, draggable: 'false'}));
+    bindSpin(art, path);
+  } else if (p.art) {
     const img = h('img', { src: p.art, alt: '', loading: 'lazy', draggable: 'false' });
     img.addEventListener('error', () => img.replaceWith(placeholder()));
     art.append(img);
@@ -423,7 +454,7 @@ function card(kind, p, index = 0) {
     h('h2', { title: p.name }, p.name),
     h('p', { class: 'tag' }, loc(p.tagline) || p.vendor || ''),
     kebab,
-    artBlock(p),
+    artBlock(p, kind),
     meta,
     footOf(kind, p)
   );
