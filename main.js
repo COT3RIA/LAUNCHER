@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, Menu, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, dialog, Tray, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -38,6 +38,65 @@ const installers = {}; // plugins / kits
 let settings = null;
 let current = null; // последний загруженный манифест
 let win = null;
+let tray = null;
+let quitting = false;
+let startHidden = isWin && process.argv.includes('--hub-background');
+
+function windowsOptions() {
+  const login = app.getLoginItemSettings({path: process.execPath, args:['--hub-background']});
+  return {
+    autoStart: login.openAtLogin && login.executableWillLaunchAtLogin !== false,
+    closeToTray: settings.get('closeToTray') !== false,
+    trayAvailable: !!tray && !tray.isDestroyed(),
+    packaged: app.isPackaged
+  };
+}
+
+async function changeWindowsOption(key, enabled) {
+  if (!isWin || typeof enabled !== 'boolean') throw new Error('Invalid setting');
+  if (key === 'autoStart' && app.isPackaged) {
+    app.setLoginItemSettings({openAtLogin: enabled, path: process.execPath, args:['--hub-background']});
+  } else if (key === 'closeToTray') {
+    const old = settings.get(key);
+    try { await settings.set(key, enabled); }
+    catch (error) { settings.values[key] = old; throw error; }
+  } else throw new Error('Invalid setting');
+  return windowsOptions();
+}
+
+function showHub() {
+  startHidden = false;
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+
+function setTrayLanguage(lang) {
+  if (!tray) return;
+  const en = lang === 'en';
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: en ? 'Open COTERIA HUB' : 'Открыть COTERIA HUB', click: showHub },
+    { type: 'separator' },
+    { label: en ? 'Quit' : 'Выйти', click: () => app.quit() },
+  ]));
+}
+
+function enableWindowsTray() {
+  if (!isWin || tray || process.env.LAUNCHER_SHOT) return;
+  try {
+    const icon = nativeImage.createFromPath(path.join(__dirname, 'build', 'icon.png'));
+    if (icon.isEmpty()) return;
+    tray = new Tray(icon.resize({width: 32, height: 32, quality: 'best'}));
+    tray.setToolTip('COTERIA HUB');
+    tray.on('click', showHub);
+    setTrayLanguage('ru');
+  } catch (error) {
+    if (tray) tray.destroy();
+    tray = null;
+    console.error('Cannot create tray icon', error);
+  }
+}
 
 const find = (kind, id) => (current && current[kind] ? current[kind].find((x) => x.id === id) : null);
 
@@ -98,8 +157,17 @@ function createWindow() {
     opts.frame = false; // свои кнопки окна в шапке (см. .winctl в renderer)
   }
   win = new BrowserWindow(opts);
+  enableWindowsTray();
+  win.on('close', (event) => {
+    if (!tray || quitting || tray.isDestroyed() || settings.get('closeToTray') === false) return;
+    event.preventDefault();
+    win.hide();
+  });
   if (!isMac) Menu.setApplicationMenu(null);
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => {
+    if (!startHidden || !tray || tray.isDestroyed()) win.show();
+    startHidden = false;
+  });
   const sendState = () => {
     if (!win.isDestroyed()) win.webContents.send('win:state', { maximized: win.isMaximized() });
   };
@@ -129,6 +197,11 @@ function registerIpc() {
       return { ok: false, cancelled, error: cancelled ? t('cancelled') : err.message || String(err) };
     }
   };
+
+  if (isWin) {
+    ipcMain.handle('windows:options', wrap(windowsOptions));
+    ipcMain.handle('windows:change', wrap((_event, key, enabled) => changeWindowsOption(key, enabled)));
+  }
 
   ipcMain.handle(
     'catalog:list',
@@ -303,6 +376,7 @@ function registerIpc() {
     'app:setLang',
     wrap(async (_event, lang) => {
       setLang(lang);
+      setTrayLanguage(lang);
       return {};
     })
   );
@@ -334,11 +408,11 @@ function registerIpc() {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    if (win) {
-      if (win.isMinimized()) win.restore();
-      win.focus();
-    }
+  app.on('second-instance', showHub);
+  app.on('before-quit', () => { quitting = true; });
+  app.on('will-quit', () => {
+    if (tray && !tray.isDestroyed()) tray.destroy();
+    tray = null;
   });
 
   app.whenReady().then(async () => {

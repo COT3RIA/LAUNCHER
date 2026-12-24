@@ -26,9 +26,9 @@
       "platforms": {
         "win": {
           "run": "installer",
-          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/atm-1.0.0/ATM-Installer-Windows.zip",
-          "sha256": "a1d31640345308441bece60d65608c3db7ccac20cc17c267ce21bfd608794870",
-          "size": 17144722
+          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/atm-1.0.0/ATM-Signature-1.0.0-Windows.zip",
+          "sha256": "13c2939aed95cbb832f3bb2701ecad6905b1b600e32a52ac30bf2c7a1bf23659",
+          "size": 23070494
         },
         "mac": {
           "run": "installer",
@@ -67,9 +67,9 @@
       "platforms": {
         "win": {
           "run": "installer",
-          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/cam-1.0.0/CAM-Installer-Windows.zip",
-          "sha256": "333fc368f53e77b5d36ca56358fd13206cab7727b204a84671a1d748b705ecba",
-          "size": 11152412
+          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/cam-1.0.0/CAM-Signature-1.0.0-Windows.zip",
+          "sha256": "fdd44c93db12f0b2b037065aadf98f6a44b603754f5e8588e5b23ba209926426",
+          "size": 25464724
         },
         "mac": {
           "run": "installer",
@@ -87,7 +87,7 @@
     {
       "id": "reelrec",
       "name": "ReelRec",
-      "version": "0.7.0",
+      "version": "0.7.3",
       "vendor": "COTERIA",
       "tagline": {
         "ru": "Запись DAW в вертикальное видео",
@@ -98,8 +98,8 @@
         "en": "Record the DAW screen and its sound together with your webcam or your own video, in one 9:16 clip ready for Reels, Shorts and TikTok. No screen recorder and no editing. VST3 for Windows and Mac."
       },
       "changelog": {
-        "ru": "0.7.0\n- Версии для Windows и macOS",
-        "en": "0.7.0\n- Windows and macOS versions"
+        "ru": "0.7.3\n- Обновлены сборки для Windows и macOS\n\n0.7.0\n- Версии для Windows и macOS",
+        "en": "0.7.3\n- Updated Windows and macOS builds\n\n0.7.0\n- Windows and macOS versions"
       },
       "guide": {
         "ru": "https://raw.githubusercontent.com/COT3RIA/LAUNCHER/main/guides/ReelRec_Guide_RU.pdf",
@@ -108,15 +108,15 @@
       "platforms": {
         "win": {
           "run": "installer",
-          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/reelrec/ReelRec-Installer-Windows.zip",
-          "sha256": "9946c7a9edb64068a823d5aabb34c6b91940376ebdf84861ae8104ac1c2a3254",
-          "size": 35511872
+          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/reelrec/ReelRec-Signature-0.7.3-Windows.zip",
+          "sha256": "6c746e669660468bb051ac6e8b7b5f071ada912aa91baeb145c1e887397982e7",
+          "size": 48212219
         },
         "mac": {
           "run": "installer",
           "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/reelrec/ReelRec-Installer-macOS.zip",
-          "sha256": "90a0ccfe975f2bac24a27557f08ddabe424f5fc32c44c0ba4e63d7a1c95b232f",
-          "size": 74228331,
+          "sha256": "35c6aa056adeafa0dc6b277595b29c2f3ef7265786d83b9353f7f4fdbcbb61be",
+          "size": 74595316,
           "detect": [
             "/Library/Audio/Plug-Ins/VST3/ReelRec.vst3"
           ],

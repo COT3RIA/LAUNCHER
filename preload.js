@@ -3,6 +3,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('launcher', {
   platform: process.platform,
+  windowsOptions: () => ipcRenderer.invoke('windows:options'),
+  changeWindowsOption: (key, enabled) => ipcRenderer.invoke('windows:change', key, enabled),
   list: () => ipcRenderer.invoke('catalog:list'),
   install: (kind, id) => ipcRenderer.invoke('items:install', kind, id),
   uninstall: (kind, id) => ipcRenderer.invoke('items:uninstall', kind, id),

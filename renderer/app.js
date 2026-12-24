@@ -204,6 +204,24 @@ function openMenu(anchor, items) {
   const el = h('div', { class: 'menu', role: 'menu' });
   for (const it of items) {
     if (it.sep) el.append(h('div', { class: 'sep' }));
+    else if (it.toggle) {
+      const row = h('button', {class:'menu-item win-toggle',type:'button',role:'menuitemcheckbox',
+        'aria-checked':String(it.checked),'aria-disabled':String(it.disabled)},
+        h('span',{class:'mi-text'},it.label),h('span',{class:'toggle-track','aria-hidden':'true'}));
+      row.addEventListener('click',async () => {
+        if (row.getAttribute('aria-disabled') === 'true') return;
+        const enabled = row.getAttribute('aria-checked') !== 'true';
+        row.setAttribute('aria-disabled','true');
+        try {
+          const result = await L.changeWindowsOption(it.toggle,enabled);
+          if (!result.ok) return toast(result.error);
+          row.setAttribute('aria-checked',String(result[it.toggle]));
+          if (result[it.toggle] !== enabled) toast(t('loginBlocked'));
+        } catch (e) { toast(e.message); }
+        finally { row.setAttribute('aria-disabled','false'); }
+      });
+      el.append(row);
+    }
     else if (it.header !== undefined) el.append(h('div', { class: 'menu-head' }, it.header));
     else if (it.footer !== undefined) el.append(h('div', { class: 'menu-foot' }, it.footer));
     else {
@@ -818,7 +836,7 @@ function filterMenu() {
   ];
 }
 
-function mainMenu() {
+function mainMenu(options) {
   const d = state.data;
   return [
     { header: 'COTERIA HUB' },
@@ -838,6 +856,12 @@ function mainMenu() {
       },
     },
     { sep: true },
+    ...(options?.ok ? [
+      {header:t('winOptions')},
+      {toggle:'autoStart',label:t('autoStart'),checked:options.autoStart,disabled:!options.packaged},
+      {toggle:'closeToTray',label:t('closeToTray'),checked:options.closeToTray,disabled:!options.trayAvailable},
+      {sep:true},
+    ] : []),
     { label: t('menuQuit'), icon: 'power', onclick: () => L.quit() },
     { footer: d ? `v${d.version}` : '' },
   ];
@@ -862,7 +886,16 @@ $('#modalClose').append(icon('close', 16, 2.4));
 
 for (const tab of document.querySelectorAll('.tab')) tab.addEventListener('click', () => setTab(tab.dataset.tab));
 for (const b of document.querySelectorAll('.lang button')) b.addEventListener('click', () => setLang(b.dataset.lang));
-$('#btnMenu').addEventListener('click', (e) => openMenu(e.currentTarget, mainMenu()));
+$('#btnMenu').addEventListener('click', async (e) => {
+  const anchor = e.currentTarget;
+  if (menuAnchor === anchor) return closeMenu();
+  let options;
+  if (L.platform === 'win32') {
+    try { options = await L.windowsOptions(); if (!options.ok) toast(options.error); }
+    catch (error) { toast(error.message); }
+  }
+  openMenu(anchor, mainMenu(options));
+});
 $('#btnFilter').addEventListener('click', (e) => openMenu(e.currentTarget, filterMenu()));
 $('#btnBulk').addEventListener('click', bulkInstall);
 $('#search').addEventListener('input', (e) => {

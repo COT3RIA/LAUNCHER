@@ -5,9 +5,21 @@ const { compareVersions } = require('./version');
 
 const names = new Map([['atm','ATM'], ['cam','CAM'], ['reelrec','ReelRec']]);
 
-function windowsRoots(userRoot) {
+function windowsRoots(userRoot, id) {
+  let selected;
+  const name = names.get(id);
+  const base = process.env.ProgramW6432 || process.env.ProgramFiles;
+  if (name && base) {
+    try {
+      const file = path.join(base, 'COTERIA', 'Paths', name + '.txt');
+      if (fs.statSync(file).size <= 4096) {
+        const first = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0];
+        if (/^[A-Za-z]:\\/.test(first) && path.win32.normalize(first) === first) selected = first;
+      }
+    } catch { /* Older installers only use the configured and default roots. */ }
+  }
   const env = process.env;
-  return [...new Set([userRoot,
+  return [...new Set([selected, userRoot,
     env.CommonProgramW6432 && path.join(env.CommonProgramW6432, 'VST3'),
     env.CommonProgramFiles && path.join(env.CommonProgramFiles, 'VST3'),
     env.ProgramW6432 && path.join(env.ProgramW6432, 'Common Files', 'VST3'),

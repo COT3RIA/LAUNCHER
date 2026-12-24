@@ -86,7 +86,7 @@ class Installer {
   scan(id) {
     if (!this.platformKeys.includes('win')) return undefined;
     if (this.setup.scanRoots) return scanBundle(id, this.setup.scanRoots);
-    if (process.platform === 'win32') return scanBundle(id, windowsRoots(this.vst3Dir));
+    if (process.platform === 'win32') return scanBundle(id, windowsRoots(this.vst3Dir, id));
   }
 
   /** Запись об установке, если файлы плагина всё ещё на месте. */
