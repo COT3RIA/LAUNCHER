@@ -663,3 +663,13 @@ button.pill.ok:hover { border-color: #2a6a50; filter: brightness(1.15); }
 .manual :focus-visible{outline:2px solid #fff;outline-offset:-2px}
 @media(max-width:735px){.book-art{left:65%;height:76%;top:58%}.book-copy{left:20px}.book-tag{font-size:13px}.book-nav{gap:16px;padding:0 20px}.book-tools{gap:5px;right:10px;top:10px}.book-text{padding:0 20px 20px}.book-nav button{font-size:13px}}
 @media(max-width:540px){.book-art{display:none}.book-lang{display:none}}
+
+/* A top-layer dialog can overlap the native drag rectangles of the
+   frameless window. Remove them at the source while the guide is open. */
+body:has(dialog.manual[open]) :is(.head, .titlebar),
+dialog.manual[open],
+dialog.manual[open]::backdrop,
+dialog.manual[open] button {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
