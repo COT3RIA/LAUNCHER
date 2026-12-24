@@ -608,3 +608,58 @@ button.pill.ok:hover { border-color: #2a6a50; filter: brightness(1.15); }
 .win-toggle[aria-checked=true] .toggle-track { background: var(--mint); }
 .win-toggle[aria-checked=true] .toggle-track::before { transform: translateX(15px); background: #06261d; }
 .win-toggle[aria-disabled=true] { opacity: .55; cursor: default; }
+
+.manual{--light:#e21936;--deep:#520416;--accent:#ff5269;padding:0;width:min(780px,94vw);height:min(580px,91vh);max-height:94vh;max-width:96vw;color:#fff7f6;background:#100c0e;border:1px solid #ffffff24;border-radius:19px;overflow:hidden;box-shadow:0 30px 90px #000b}
+.manual[open]{display:flex;flex-direction:column;animation:pop .18s ease-out}
+.manual::backdrop{background:#060204bc;backdrop-filter:blur(4px)}
+.manual.book-cam{--light:#b94a16;--deep:#411115;--accent:#ff995f}
+.manual.book-reelrec{--light:#be1243;--deep:#3c071b;--accent:#ff5985}
+.book-cover{flex:none;position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(116deg,var(--light),var(--deep));height:clamp(142px,28vh,192px)}
+.book-cover{--cx:69%;--cy:50%}
+@media(max-width:735px){.book-cover{--cx:65%;--cy:58%}}
+.book-cover::before,.book-cover::after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  transform-origin:var(--cx) var(--cy);
+  --lines:repeating-radial-gradient(circle at var(--cx) var(--cy),transparent 0 2.9px,#ffddce 3.55px,transparent 4.5px);
+  background:var(--lines);
+  mask-image:linear-gradient(90deg,transparent 4%,#000 58%);
+  opacity:.22;
+}
+@property --guide-wave { syntax:"<length>";inherits:false;initial-value:0px; }
+.book-cover::after{
+  opacity:.48;
+  mask-image:linear-gradient(90deg,transparent 9%,#000 59%),
+    repeating-radial-gradient(circle at var(--cx) var(--cy),
+      transparent var(--guide-wave),#000 calc(var(--guide-wave) + 52px),transparent calc(var(--guide-wave) + 126px),transparent calc(var(--guide-wave) + 196px));
+  mask-composite:intersect;
+}
+@keyframes guide-wave{from{--guide-wave:0px}to{--guide-wave:196px}}
+@keyframes guide-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.026)}}
+@media(prefers-reduced-motion:no-preference){
+ .manual[open] .book-cover::before{animation:guide-breathe 4s ease-in-out infinite}
+ .manual[open] .book-cover::after{animation:guide-breathe 4s ease-in-out infinite,guide-wave 4s linear infinite}
+}
+.book-copy{position:absolute;left:34px;top:50%;transform:translateY(-50%)}
+.book-meta{display:flex;align-items:center;gap:14px;font-size:11px;letter-spacing:2px;font-weight:800;white-space:pre}
+.book-meta img{width:75px}
+.book-copy h2{margin:9px 0 4px;font-size:clamp(36px,6.6vw,62px);letter-spacing:-.05em;line-height:1.04;font-weight:800}
+.book-tag{font-size:16px;font-weight:700}
+.book-art{position:absolute;left:69%;top:50%;height:96%;transform:translate(-50%,-50%);filter:drop-shadow(0 10px 12px #28021377)}
+.book-tools{position:absolute;right:17px;top:17px;display:flex;align-items:center;gap:14px}
+.book-lang{display:flex;gap:2px;border-radius:20px;background:#1a050d55;padding:3px}
+.book-lang button,.book-nav button{background:none;color:#dac8cc;font-weight:800;border:none;cursor:pointer}
+.book-lang button{font-size:11px;padding:5px 9px;border-radius:18px}
+.book-lang button[aria-pressed=true]{background:#fff;color:#2d1018}
+.book-nav{flex:none;display:flex;gap:24px;padding:0 34px;border-bottom:1px solid #39252a;overflow:auto}
+.book-nav button{flex:none;padding:17px 0 15px;font-size:14px;border-bottom:2px solid transparent;color:#b29fa5}
+.book-nav button:hover,.book-nav button[aria-pressed=true]{color:white}
+.book-nav button[aria-pressed=true]{border-bottom-color:var(--accent)}
+.book-text{overflow:auto;padding:2px 34px 20px;user-select:text;line-height:1.5}
+.book-text section{display:grid;grid-template-columns:52px 1fr;padding:18px 0}
+.book-text section+section{border-top:1px solid #352329}
+.book-text section>span{font-size:23px;line-height:1.12;letter-spacing:-1px;color:var(--accent);font-weight:800}
+.book-text h3{margin:0 0 4px;font-size:16px;font-weight:800}
+.book-text p{margin:0;font-size:14px;color:#d7c9cd;font-weight:500;max-width:72ch}
+.manual :focus-visible{outline:2px solid #fff;outline-offset:-2px}
+@media(max-width:735px){.book-art{left:65%;height:76%;top:58%}.book-copy{left:20px}.book-tag{font-size:13px}.book-nav{gap:16px;padding:0 20px}.book-tools{gap:5px;right:10px;top:10px}.book-text{padding:0 20px 20px}.book-nav button{font-size:13px}}
+@media(max-width:540px){.book-art{display:none}.book-lang{display:none}}

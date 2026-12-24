@@ -772,7 +772,642 @@ async function reveal(kind, p) {
   if (!res.ok) toast(res.error);
 }
 
+const HUB_GUIDES = {
+  "atm": {
+    "ru": {
+      "tag": "Аудио в MIDI",
+      "chapters": [
+        {
+          "title": "Быстрый старт",
+          "rows": [
+            [
+              "Добавь ATM как эффект",
+              "Вставь ATM в слот микшера. В FL Studio открой Mixer и выбери свободный слот Insert. Для работы без DAW запусти отдельное приложение ATM."
+            ],
+            [
+              "Загрузи аудиофайл",
+              "Перетащи MP3, WAV или FLAC в окно либо нажми «Открыть». Когда ATM распознает ноты, из слота MIDI выдвинется билет."
+            ],
+            [
+              "Перенеси MIDI в проект",
+              "Нажми Enter, чтобы послушать результат. Перетащи билет на дорожку инструмента или в Piano Roll."
+            ]
+          ]
+        },
+        {
+          "title": "Режимы",
+          "rows": [
+            [
+              "Норма",
+              "Начни с этого режима. Для первого теста возьми запись одного инструмента или вокала без аккомпанемента."
+            ],
+            [
+              "Чисто",
+              "Если в мелодии появились лишние ноты из-за бита или шума, нажимай «Режим», пока не появится «Чисто»."
+            ],
+            [
+              "Много",
+              "Используй для живых инструментов и плотных записей, если ATM пропускает часть нот."
+            ],
+            [
+              "Струны",
+              "Подходит для протяжных звуков скрипки, оркестра и гитар с перегрузом."
+            ]
+          ]
+        },
+        {
+          "title": "Настройки",
+          "rows": [
+            [
+              "Начало клипа и темп",
+              "«Старт · Аудио» сохраняет паузу в начале. «Старт · 0» ставит первую ноту в начало сетки. Если темп определён вдвое быстрее или медленнее, на второй странице выбери ÷2 или ×2."
+            ],
+            [
+              "Чувствительность и разделение",
+              "Открой настройки после конвертации. Повысь чувствительность, чтобы найти больше нот. Увеличь разделение для быстрых повторов или уменьши для длинных нот."
+            ],
+            [
+              "Длина и диапазон",
+              "Увеличь минимальную длину, чтобы убрать короткие случайные ноты. Ограничь диапазон частот, если в партии слышен гул или высокие призвуки."
+            ],
+            [
+              "Затухание и сглаживание",
+              "Увеличь время удержания, если ноты обрываются. Сглаживание убирает короткие провалы, а Infer Onsets помогает найти мягкие атаки."
+            ]
+          ]
+        },
+        {
+          "title": "Файлы",
+          "rows": [
+            [
+              "Билет MIDI",
+              "На билете видны имя файла и число нот. Копия MIDI по умолчанию хранится в папке «Документы/ATM». Папку можно изменить в настройках."
+            ],
+            [
+              "Чек и история",
+              "На чеке указаны темп, тональность и длительность. Нажми «История», чтобы найти предыдущие конвертации."
+            ],
+            [
+              "Экран и кнопки",
+              "По горизонтали идёт время, по вертикали показана высота нот. Наведи курсор на кнопку для подсказки. «Далее» открывает выбор темы и языка."
+            ]
+          ]
+        },
+        {
+          "title": "Помощь",
+          "rows": [
+            [
+              "Плагин не появился в DAW",
+              "Установи VST3 через HUB и пересканируй плагины. В FL Studio открой Plugin Manager → Find installed plugins. Если выбрал свою папку VST3, добавь её в пути поиска DAW."
+            ],
+            [
+              "Не удаётся обновить плагин",
+              "Сохрани проект и полностью закрой DAW. Закрой отдельное приложение плагина, если оно открыто. Повтори обновление в HUB."
+            ],
+            [
+              "Слишком много нот",
+              "Попробуй выделить одну мелодию до конвертации. Плотный микс даёт приблизительный результат. ATM не предназначен для распознавания барабанов."
+            ]
+          ]
+        }
+      ]
+    },
+    "en": {
+      "tag": "Audio to MIDI",
+      "chapters": [
+        {
+          "title": "Quick start",
+          "rows": [
+            [
+              "Add ATM as an effect",
+              "Load ATM in a mixer effect slot. In FL Studio, open the Mixer and pick an empty Insert slot. To work outside your DAW, launch the standalone app."
+            ],
+            [
+              "Load an audio file",
+              "Drop an MP3, WAV or FLAC into the window or click Open. When ATM finishes detecting notes, a ticket slides out of the MIDI slot."
+            ],
+            [
+              "Bring MIDI into your project",
+              "Press Enter to preview the notes. Drag the ticket to an instrument track or the piano roll."
+            ]
+          ]
+        },
+        {
+          "title": "Modes",
+          "rows": [
+            [
+              "Normal",
+              "Start here. Try a single instrument or an isolated vocal for your first conversion."
+            ],
+            [
+              "Clean",
+              "If the beat or background noise adds stray notes, cycle through Mode until you reach Clean."
+            ],
+            [
+              "More",
+              "Try this for live instruments or dense recordings when ATM misses notes."
+            ],
+            [
+              "Strings",
+              "Try this for sustained violin notes, orchestral parts or distorted guitars."
+            ]
+          ]
+        },
+        {
+          "title": "Settings",
+          "rows": [
+            [
+              "Clip start and tempo",
+              "Audio preserves the leading silence. Zero places the first note at the start of the grid. If the tempo is doubled or halved, choose ÷2 or ×2 on the second page."
+            ],
+            [
+              "Sensitivity and splitting",
+              "Open Settings after conversion. Raise note sensitivity to detect more notes. Increase split sensitivity for fast repeats or lower it for sustained sounds."
+            ],
+            [
+              "Length and range",
+              "Increase minimum note length to remove short stray notes. Narrow the frequency range to exclude rumble or high overtones."
+            ],
+            [
+              "Note endings and smoothing",
+              "Raise note-off hangover if notes end too early. Smoothing bridges brief dips. Infer Onsets helps detect soft attacks."
+            ]
+          ]
+        },
+        {
+          "title": "Files",
+          "rows": [
+            [
+              "MIDI ticket",
+              "The ticket shows the file name and note count. A copy is saved in Documents/ATM by default. Change the MIDI folder in Settings."
+            ],
+            [
+              "Receipt and history",
+              "The receipt shows tempo, key and duration. Open History to find earlier conversions."
+            ],
+            [
+              "Display and keys",
+              "Time runs horizontally and pitch runs vertically. Hover over a key for a hint. Next opens the theme and language controls."
+            ]
+          ]
+        },
+        {
+          "title": "Help",
+          "rows": [
+            [
+              "Plugin missing in your DAW",
+              "Install the VST3 through HUB and rescan plugins. In FL Studio, open Plugin Manager → Find installed plugins. If you chose a custom VST3 folder, add it to your DAW’s scan paths."
+            ],
+            [
+              "Update fails",
+              "Save your project and quit the DAW. Close the standalone app if it is running. Retry the update in HUB."
+            ],
+            [
+              "Too many notes",
+              "Try isolating the melody first. Dense mixes give approximate results. ATM is not designed to transcribe drums."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "cam": {
+    "ru": {
+      "tag": "Веб-камера в DAW",
+      "chapters": [
+        {
+          "title": "Быстрый старт",
+          "rows": [
+            [
+              "Добавь CAM на мастер-канал",
+              "Чтобы записать весь микс, вставь CAM в слот эффектов Master. Для проверки камеры без DAW можно открыть отдельное приложение."
+            ],
+            [
+              "Выбери камеру и звук",
+              "Наведи курсор на окно. Слева вверху выбери камеру, а внизу укажи источник звука — микрофон, мастер DAW или запись без звука."
+            ],
+            [
+              "Запиши первый клип",
+              "Нажми красную кнопку записи, затем «Стоп». Дождись сообщения о сохранении и нажми кнопку папки, чтобы найти клип."
+            ]
+          ]
+        },
+        {
+          "title": "Изображение",
+          "rows": [
+            [
+              "Объективы",
+              "13 мм показывает исходный кадр. Чем больше фокусное расстояние, тем крупнее план. Для широкого кадра попробуй Cinema, для размытия краёв — Tilt-shift."
+            ],
+            [
+              "Что попадёт в запись",
+              "Объектив и зеркальное отражение меняют только предпросмотр. Цветовой фильтр, виньетка и зерно сохраняются в самом видео."
+            ],
+            [
+              "Индикаторы",
+              "В меню индикаторов выбери шкалу DAW или MIC, волну, точку звука или пульсирующий REC. Наведи курсор на окно, чтобы вернуть скрывшуюся панель."
+            ]
+          ]
+        },
+        {
+          "title": "Звук",
+          "rows": [
+            [
+              "Микрофон или мастер",
+              "Для голоса выбери микрофон из списка. Для звука проекта выбери мастер DAW и один раз запусти воспроизведение в проекте."
+            ],
+            [
+              "Синхронизация",
+              "Включи синхронизацию, чтобы запись начиналась по Play и завершалась по Stop в DAW. В режиме ожидания CAM ждёт запуска проекта."
+            ],
+            [
+              "Задержка",
+              "Запиши короткий тест с хлопком. Если звук слышен раньше движения, увеличь задержку в миллисекундах и повтори тест."
+            ]
+          ]
+        },
+        {
+          "title": "Файлы",
+          "rows": [
+            [
+              "Один файл или два",
+              "Выбери AVI, чтобы записать видео со звуком в один файл. Режим WAV сохранит звук отдельно рядом с видео под тем же именем."
+            ],
+            [
+              "Имя проекта",
+              "В имени клипа используются название проекта, темп и дата. Если CAM не подставил название, введи его вручную перед записью."
+            ],
+            [
+              "Папка записей",
+              "Кнопка папки открывает место сохранения. Если сообщение «Сохранено» уже исчезло, файл по-прежнему находится там."
+            ]
+          ]
+        },
+        {
+          "title": "Помощь",
+          "rows": [
+            [
+              "Плагин не появился в DAW",
+              "Установи VST3 через HUB и пересканируй плагины. В FL Studio открой Plugin Manager → Find installed plugins. Если выбрал свою папку VST3, добавь её в пути поиска DAW."
+            ],
+            [
+              "Не удаётся обновить плагин",
+              "Сохрани проект и полностью закрой DAW. Закрой отдельное приложение плагина, если оно открыто. Повтори обновление в HUB."
+            ],
+            [
+              "Нет картинки",
+              "Проверь доступ DAW к камере в настройках конфиденциальности. Закрой другие приложения, использующие камеру, и выбери её снова."
+            ],
+            [
+              "Нет звука",
+              "Проверь источник и индикатор уровня. Для голоса разреши доступ к микрофону. Для звука DAW поставь CAM на Master и запусти проект."
+            ]
+          ]
+        }
+      ]
+    },
+    "en": {
+      "tag": "Webcam in your DAW",
+      "chapters": [
+        {
+          "title": "Quick start",
+          "rows": [
+            [
+              "Load CAM on the master channel",
+              "Insert CAM on the master channel to capture the entire mix. Use the standalone app to test the camera outside your DAW."
+            ],
+            [
+              "Choose a camera and audio source",
+              "Hover over the window. Choose a camera at the top left, then select microphone, DAW master or no audio at the bottom."
+            ],
+            [
+              "Record a clip",
+              "Press the red Record button, then Stop. Wait for the save confirmation and click the folder button to find the clip."
+            ]
+          ]
+        },
+        {
+          "title": "Picture",
+          "rows": [
+            [
+              "Lenses",
+              "13 mm shows the full frame. Longer focal lengths zoom in. Try Cinema for a widescreen view or Tilt-shift to blur the outer edges."
+            ],
+            [
+              "What gets recorded",
+              "Lenses and mirroring only affect the preview. The recorded video includes the colour filter, vignette and grain."
+            ],
+            [
+              "Indicators",
+              "Choose a DAW or MIC meter, waveform, audio status dot or pulsing REC light in Indicators. Hover over the window to bring the controls back."
+            ]
+          ]
+        },
+        {
+          "title": "Audio",
+          "rows": [
+            [
+              "Microphone or master",
+              "For voice, select your microphone. For project audio, choose DAW master and start playback in the project once."
+            ],
+            [
+              "Sync with DAW",
+              "Enable Sync with DAW to start recording on Play and finish on Stop. The waiting message means CAM is ready for playback."
+            ],
+            [
+              "Audio delay",
+              "Record a short clap test. If the sound comes before the movement, increase audio delay in milliseconds and test again."
+            ]
+          ]
+        },
+        {
+          "title": "Files",
+          "rows": [
+            [
+              "One file or two",
+              "Choose AVI to keep the picture and sound together. WAV saves a separate audio file alongside the video with the same base name."
+            ],
+            [
+              "Project name",
+              "CAM uses the project name, tempo and date in the clip name. If the project name is missing, type it in before recording."
+            ],
+            [
+              "Recordings folder",
+              "The folder button opens the save location. Your recording stays there after the Saved message fades."
+            ]
+          ]
+        },
+        {
+          "title": "Help",
+          "rows": [
+            [
+              "Plugin missing in your DAW",
+              "Install the VST3 through HUB and rescan plugins. In FL Studio, open Plugin Manager → Find installed plugins. If you chose a custom VST3 folder, add it to your DAW’s scan paths."
+            ],
+            [
+              "Update fails",
+              "Save your project and quit the DAW. Close the standalone app if it is running. Retry the update in HUB."
+            ],
+            [
+              "No picture",
+              "Check camera access for your DAW in system privacy settings. Close other apps using the camera and select it again."
+            ],
+            [
+              "No sound",
+              "Check the source and level meter. Allow microphone access for voice. For DAW audio, place CAM on the master channel and play the project."
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "reelrec": {
+    "ru": {
+      "tag": "Вертикальное видео из DAW",
+      "chapters": [
+        {
+          "title": "Быстрый старт",
+          "rows": [
+            [
+              "Добавь REELREC на мастер-канал",
+              "Вставь плагин в слот эффектов Master и нажми Play в DAW. Так в запись попадёт звук всего проекта."
+            ],
+            [
+              "Собери кадр",
+              "Выбери камеру или своё видео. Нажми «Выбрать область» и обведи нужную часть экрана. Проверь композицию в окне плагина."
+            ],
+            [
+              "Запиши ролик",
+              "Выбери «Один файл (9:16)». Нажми «Запись», затем «Стоп» и дождись сохранения MP4."
+            ]
+          ]
+        },
+        {
+          "title": "Кадр",
+          "rows": [
+            [
+              "Камера или файл",
+              "Выбери веб-камеру из списка. В режиме «Моё видео» открой видео или GIF. При каждой записи файл воспроизводится с начала по кругу."
+            ],
+            [
+              "Положение и обрезка",
+              "Расположи камеру сверху или снизу. Обрезка заполняет ширину кадра. Выключи её, чтобы сохранить всю выбранную область, даже если появятся чёрные полосы."
+            ],
+            [
+              "Панель настроек",
+              "Уведи курсор, и через полсекунды панель начнёт плавно исчезать. Наведи курсор, чтобы вернуть её, или нажми «Закрепить»."
+            ]
+          ]
+        },
+        {
+          "title": "Запись",
+          "rows": [
+            [
+              "Вместе с DAW",
+              "Включи «Запись вместе с Play в DAW». Воспроизведение начнёт запись, а остановка проекта завершит её. Для ручного управления отключи эту опцию."
+            ],
+            [
+              "Сдвиг звука",
+              "Если звук и изображение расходятся, запиши короткий тест с заметным ударом. Измени сдвиг в пределах ±2000 мс и проверь новую запись."
+            ],
+            [
+              "Выбор области",
+              "Esc отменяет выделение. «Весь экран» сбрасывает выбранную область. Чтобы не захватить окно плагина, вынеси его за границы записи."
+            ]
+          ]
+        },
+        {
+          "title": "Файлы",
+          "rows": [
+            [
+              "Вертикальный ролик",
+              "Режим 9:16 сохраняет композицию из предпросмотра в видео 1080 × 1920. Подожди завершения конвертации перед следующей записью."
+            ],
+            [
+              "Два файла для монтажа",
+              "До старта выбери «Два файла». Совмести начало файлов _screen и _camera на монтажной шкале. Оставь звук только на одной дорожке."
+            ],
+            [
+              "Где найти результат",
+              "Открой папку «Видео/ReelRec» в Windows или «Фильмы/ReelRec» в macOS. Если конвертация в MP4 не завершилась, проверь, остался ли там AVI."
+            ]
+          ]
+        },
+        {
+          "title": "Помощь",
+          "rows": [
+            [
+              "Плагин не появился в DAW",
+              "Установи VST3 через HUB и пересканируй плагины. В FL Studio открой Plugin Manager → Find installed plugins. Если выбрал свою папку VST3, добавь её в пути поиска DAW."
+            ],
+            [
+              "Не удаётся обновить плагин",
+              "Сохрани проект и полностью закрой DAW. Закрой отдельное приложение плагина, если оно открыто. Повтори обновление в HUB."
+            ],
+            [
+              "Чёрный экран или нет камеры",
+              "В macOS разреши DAW запись экрана и перезапусти её. Если камера занята, закрой другие приложения и нажми «Перезапуск» в REELREC."
+            ],
+            [
+              "В ролике нет звука",
+              "REELREC записывает звук на входе плагина. Проверь, что дорожки идут на Master, вставь туда REELREC и нажми Play до начала записи."
+            ]
+          ]
+        }
+      ]
+    },
+    "en": {
+      "tag": "Vertical video from your DAW",
+      "chapters": [
+        {
+          "title": "Quick start",
+          "rows": [
+            [
+              "Load REELREC on the master channel",
+              "Insert the plugin on the master channel and press Play in your DAW to capture the full mix."
+            ],
+            [
+              "Frame your shot",
+              "Select your camera or a video file. Click Select area and drag around the part of the screen you want. Check the framing in the preview."
+            ],
+            [
+              "Record your clip",
+              "Select One file (9:16). Press Record, then Stop and wait for the MP4 to finish saving."
+            ]
+          ]
+        },
+        {
+          "title": "Framing",
+          "rows": [
+            [
+              "Camera or file",
+              "Select your webcam from the list. In My video, open a video or GIF. It loops from the beginning each time you record."
+            ],
+            [
+              "Position and cropping",
+              "Place the camera above or below the screen. Cropping fills the width. Turn it off to keep the entire selected area, even if black bars appear."
+            ],
+            [
+              "Settings panel",
+              "Move the pointer away and the panel starts fading after half a second. Hover to bring it back or click Pin to keep it visible."
+            ]
+          ]
+        },
+        {
+          "title": "Recording",
+          "rows": [
+            [
+              "Follow DAW playback",
+              "Enable recording with DAW playback. Play starts recording and Stop ends it. Turn this option off to use the Record button manually."
+            ],
+            [
+              "Audio offset",
+              "If sound and picture drift apart, record a short test with a clear beat. Adjust the offset within ±2,000 ms and check a new recording."
+            ],
+            [
+              "Screen selection",
+              "Esc cancels selection. Full screen clears the crop. Move the plugin window outside the capture area to keep it out of your video."
+            ]
+          ]
+        },
+        {
+          "title": "Files",
+          "rows": [
+            [
+              "Vertical clip",
+              "The 9:16 mode saves the preview layout as a 1080 × 1920 video. Wait for conversion to finish before starting another recording."
+            ],
+            [
+              "Two files for editing",
+              "Choose Two files before recording. Align the starts of the _screen and _camera clips in your editor. Keep audio enabled on just one track."
+            ],
+            [
+              "Find your recording",
+              "Open Videos/ReelRec on Windows or Movies/ReelRec on macOS. If MP4 conversion failed, look for an AVI in the same folder."
+            ]
+          ]
+        },
+        {
+          "title": "Help",
+          "rows": [
+            [
+              "Plugin missing in your DAW",
+              "Install the VST3 through HUB and rescan plugins. In FL Studio, open Plugin Manager → Find installed plugins. If you chose a custom VST3 folder, add it to your DAW’s scan paths."
+            ],
+            [
+              "Update fails",
+              "Save your project and quit the DAW. Close the standalone app if it is running. Retry the update in HUB."
+            ],
+            [
+              "Black screen or missing camera",
+              "On macOS, grant screen recording access to your DAW and restart it. If the camera is busy, close other camera apps and click Restart in REELREC."
+            ],
+            [
+              "Silent clip",
+              "REELREC captures its input signal. Route the tracks to the master, load REELREC there and press Play before you start recording."
+            ]
+          ]
+        }
+      ]
+    }
+  }
+};
+
+function readGuide(p, opener) {
+  const book = HUB_GUIDES[p.id];
+  const dialog = h('dialog', {class:'manual book-'+p.id, 'aria-labelledby':'bookTitle'});
+  const cover = h('div',{class:'book-cover'});
+  const tabs = h('nav',{class:'book-nav'});
+  const body = h('div',{class:'book-text',tabindex:'0','aria-live':'polite'});
+  dialog.append(cover,tabs,body);
+  let page=0;
+  function show(i) {
+    page=i;
+    const chapter=book[lang].chapters[i];
+    Array.from(tabs.children).forEach((tab,k)=>tab.setAttribute('aria-pressed',String(i===k)));
+    body.replaceChildren(...chapter.rows.map(([heading,detail],k)=>h('section',{},
+      h('span',{'aria-hidden':'true'},String(k+1).padStart(2,'0')),
+      h('div',{},h('h3',{},heading),h('p',{},detail)))));
+    body.scrollTop=0;
+  }
+  function populate() {
+    const ru=lang==='ru';
+    const copy=book[lang];
+    dialog.lang=lang;
+    const languages=h('div',{class:'book-lang','aria-label':ru?'Язык HUB':'HUB language',role:'group'});
+    for(const code of ['ru','en']) languages.append(h('button',{type:'button',
+      'aria-pressed':String(code===lang),title:code==='ru'?'Русский':'English',
+      onclick:()=>{if(lang!==code){setLang(code);populate();$('.book-lang [aria-pressed="true"]',dialog).focus();}}
+    },code==='ru'?'RU':'ENG'));
+    cover.replaceChildren(h('div',{class:'book-copy'},
+      h('div',{class:'book-meta'},h('img',{src:'wordmark.png',alt:'COTERIA'}),'HUB   /   '+(ru?'ГАЙД':'GUIDE')),
+      h('h2',{id:'bookTitle'},p.name.toUpperCase()),h('div',{class:'book-tag'},copy.tag)),
+      h('img',{class:'book-art',alt:'',src:'spins/'+p.id+'.png'}),
+      h('div',{class:'book-tools'},languages,h('button',{class:'icon-btn',type:'button','aria-label':t('close'),onclick:()=>dialog.close()},icon('close',16,2.4))));
+    tabs.setAttribute('aria-label',ru?'Разделы':'Chapters');
+    tabs.replaceChildren(...copy.chapters.map(({title},i)=>h('button',{type:'button',onclick:()=>show(i)},title)));
+    show(page);
+  }
+  dialog.addEventListener('click',e=>{
+    if(e.target!==dialog)return;
+    const r=dialog.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+  });
+  dialog.addEventListener('close',()=>{
+    dialog.remove();
+    const card=document.querySelector('[data-key="'+CSS.escape(keyOf('plugins',p.id))+'"]');
+    const target=opener?.isConnected?opener:card?.querySelector('.btn-guide');
+    target?.focus({preventScroll:true});
+  });
+  closeMenu();
+  populate();
+  document.body.append(dialog);
+  dialog.showModal();
+  $('.icon-btn',dialog).focus();
+}
+
 async function openGuide(kind, p, opener) {
+  if (kind === "plugins" && Object.hasOwn(HUB_GUIDES,p.id)) return readGuide(p, opener);
   if (opener) opener.disabled = true;
   let res;
   try {

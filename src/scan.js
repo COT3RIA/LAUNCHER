@@ -3,6 +3,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { compareVersions } = require('./version');
 
+const { fileVersion } = require('./fileVersion');
+
 const names = new Map([['atm','ATM'], ['cam','CAM'], ['reelrec','ReelRec']]);
 
 function windowsRoots(userRoot, id) {
@@ -41,20 +43,20 @@ function scanBundle(id, roots) {
       const stat = fs.statSync(binary);
       if (!stat.isFile() || stat.size < 64 || fs.statSync(info).size > 1048576) continue;
       const fd = fs.openSync(binary, 'r');
-      const header = Buffer.alloc(64);
+      let actual;
       try {
-        if (fs.readSync(fd, header, 0, 64, 0) !== 64 || header.toString('ascii', 0, 2) !== 'MZ') continue;
-        const pos = header.readUInt32LE(60);
-        if (pos < 64 || fs.readSync(fd, header, 0, 6, pos) !== 6 ||
-            header.readUInt32LE(0) !== 0x4550 || header.readUInt16LE(4) !== 0x8664) continue;
+        actual = fileVersion(fd, stat.size);
+        if (!actual) continue;
       } finally { fs.closeSync(fd); }
       // VST3 SDK writes trailing commas in moduleinfo.json.
       const meta = JSON.parse(fs.readFileSync(info, 'utf8').replace(/^\uFEFF/, '').replace(/,\s*(?=[}\]])/g, ''));
       if (meta.Name !== name || meta['Factory Info']?.Vendor !== 'COTERIA' ||
           !/^\d+\.\d+\.\d+(?:\.\d+)?$/.test(meta.Version)) continue;
-      if (!found || compareVersions(meta.Version, found.version) > 0) {
-        found = {name, vendor:'COTERIA', version:meta.Version, bundle, installer:true,
-          files:[], detect:[], fingerprint:[binary,stat.size,stat.ctimeMs,stat.mtimeMs,meta.Version].join('|')};
+      // Setup may replace the metadata before the binary, or roll back only one file.
+      const version = compareVersions(actual, meta.Version) < 0 ? actual : meta.Version;
+      if (!found || compareVersions(version, found.version) > 0) {
+        found = {name, vendor:'COTERIA', version, bundle, installer:true,
+          files:[], detect:[], fingerprint:[binary,stat.size,stat.ctimeMs,stat.mtimeMs,actual,meta.Version].join('|')};
       }
     } catch { /* Missing, incomplete or unreadable bundle. */ }
   }
