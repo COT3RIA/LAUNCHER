@@ -54,3 +54,15 @@ test('scan: confirmed update and uninstaller use real bundle',async t=>{
   instance.setup.runUninstaller=async name=>{assert.equal(name,'ATM');fs.unlinkSync(exe);return 0;};
   await instance.uninstall('atm');assert.equal(instance.getInstalled('atm'),null);
 });
+
+test('scan: manual removal keeps ATM visible until the binary is removed', async t => {
+  const {instance,install,exe}=await fixture(t);
+  instance.setup.runUninstaller=async()=>404;
+  instance.state.atm={installer:true,version:'0.7.0',files:[]};
+  assert.equal(instance.getInstalled('atm'),null);
+  install();
+  assert.deepEqual(await instance.uninstall('atm'),{manual:true});
+  assert.equal(instance.getInstalled('atm').version,'1.0.0');
+  fs.unlinkSync(exe);
+  assert.equal(instance.getInstalled('atm'),null);
+});

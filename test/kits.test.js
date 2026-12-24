@@ -256,16 +256,19 @@ test('setup: модуль отдаёт все функции, которые в�
   }
 });
 
-test('installer-type: если деинсталлятор не найден, запись сбрасывается и возвращается manual', async () => {
+test('installer-type: если деинсталлятор не найден, запись сбрасывается и возвращается manual', async (t) => {
   const { Installer } = require('../src/installer');
   const fs = require('fs');
   const os = require('os');
   const path = require('path');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'man-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  // Use a legacy installer ID independent of the real system VST3 folders.
   const inst = new Installer({ vst3Dir: path.join(root, 'V'), dataDir: path.join(root, 'd'), tmpDir: path.join(root, 't'), platformKeys: ['win'], setup: { runUninstaller: async () => 404 } });
   await inst.init();
-  inst.state.atm = { version: '1', files: [], installer: true, detect: [], name: 'ATM' };
-  const res = await inst.uninstall('atm');
+  inst.state.legacyFixture = { version: '1', files: [path.join(root, 'd', 'installers', 'legacyFixture', 'setup.exe')], installer: true, detect: [], name: 'Legacy fixture' };
+  assert.ok(inst.getInstalled('legacyFixture'));
+  const res = await inst.uninstall('legacyFixture');
   assert.deepEqual(res, { manual: true });
-  assert.equal(inst.getInstalled('atm'), null);
+  assert.equal(inst.getInstalled('legacyFixture'), null);
 });
