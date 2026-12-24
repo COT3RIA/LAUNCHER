@@ -6,6 +6,16 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: 'Машина для сборки macOS'
+        type: choice
+        required: true
+        default: macos-26-intel
+        options:
+          - macos-26-intel
+          - macos-15-intel
+          - macos-latest
 
 permissions:
   contents: write
@@ -15,7 +25,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os:
+          - windows-latest
+          - ${{ inputs.macos_runner || 'macos-26-intel' }}
+          - ubuntu-latest
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
