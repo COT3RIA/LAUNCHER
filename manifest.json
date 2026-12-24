@@ -87,7 +87,7 @@
     {
       "id": "reelrec",
       "name": "ReelRec",
-      "version": "0.7.3",
+      "version": "0.7.4",
       "vendor": "COTERIA",
       "tagline": {
         "ru": "Запись DAW в вертикальное видео",
@@ -98,8 +98,8 @@
         "en": "Record the DAW screen and its sound together with your webcam or your own video, in one 9:16 clip ready for Reels, Shorts and TikTok. No screen recorder and no editing. VST3 for Windows and Mac."
       },
       "changelog": {
-        "ru": "0.7.3\n- Обновлены сборки для Windows и macOS\n\n0.7.0\n- Версии для Windows и macOS",
-        "en": "0.7.3\n- Updated Windows and macOS builds\n\n0.7.0\n- Windows and macOS versions"
+        "ru": "0.7.4\n- Панель настроек плавно появляется при наведении и затухает через полсекунды после ухода курсора.\n\n0.7.3\n- Обновлены сборки для Windows и macOS\n\n0.7.0\n- Версии для Windows и macOS",
+        "en": "0.7.4\n- The settings panel fades in on hover and starts fading out half a second after the pointer leaves.\n\n0.7.3\n- Updated Windows and macOS builds\n\n0.7.0\n- Windows and macOS versions"
       },
       "guide": {
         "ru": "https://raw.githubusercontent.com/COT3RIA/LAUNCHER/main/guides/ReelRec_Guide_RU.pdf",
@@ -108,15 +108,15 @@
       "platforms": {
         "win": {
           "run": "installer",
-          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/reelrec/ReelRec-Signature-0.7.3-Windows.zip",
-          "sha256": "6c746e669660468bb051ac6e8b7b5f071ada912aa91baeb145c1e887397982e7",
-          "size": 48212219
+          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/reelrec/ReelRec-Signature-0.7.4-Windows.zip",
+          "sha256": "0b9a5026acf04108ef0a83ed110f9ee6aed189f1340f78b7b8d63db1fa99bfdd",
+          "size": 48214606
         },
         "mac": {
           "run": "installer",
-          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/reelrec/ReelRec-Installer-macOS.zip",
-          "sha256": "35c6aa056adeafa0dc6b277595b29c2f3ef7265786d83b9353f7f4fdbcbb61be",
-          "size": 74595316,
+          "url": "https://github.com/COT3RIA/LAUNCHER/releases/download/reelrec/ReelRec-Installer-0.7.4-macOS.zip",
+          "sha256": "86e7dd1106b19991f11f1b9675db45b1c5a8c9980a63e14a853b73ff7b645b6b",
+          "size": 74595967,
           "detect": [
             "/Library/Audio/Plug-Ins/VST3/ReelRec.vst3"
           ],
