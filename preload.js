@@ -2,6 +2,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('launcher', {
+  metrics: enabled=>ipcRenderer.invoke("metrics:change",enabled),
+  promo: (op,data) => ipcRenderer.invoke('access:command',op,data),
   platform: process.platform,
   windowsOptions: () => ipcRenderer.invoke('windows:options'),
   changeWindowsOption: (key, enabled) => ipcRenderer.invoke('windows:change', key, enabled),

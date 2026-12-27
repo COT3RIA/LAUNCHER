@@ -168,6 +168,17 @@ class Installer {
       // Installation status comes from the actual bundle, never a cached setup executable.
       return;
     }
+    if (asset.protectedAsset) {
+      onProgress({phase:'setup'});
+      if (await this.setup.run(exe) !== 0) throw new Error(t('setupFailed'));
+      const dir = path.join(this.installersDir,plugin.id);
+      await fsp.mkdir(dir,{recursive:true});
+      const marker=path.join(dir,'installed.json');
+      await fsp.writeFile(marker,JSON.stringify({version:plugin.version}));
+      this.state[plugin.id]={version:plugin.version,files:[marker],installer:true,detect:[],name:plugin.name,vendor:plugin.vendor||'',installedAt:new Date().toISOString()};
+      await this.save();
+      return;
+    }
     const keep = path.join(this.installersDir, plugin.id);
     await rmrf(keep);
     await fsp.mkdir(keep, { recursive: true });
@@ -282,6 +293,7 @@ class Installer {
     try {
       const zipPath = path.join(work, 'plugin.zip');
       await this.download(asset, zipPath, onProgress, signal);
+      if (asset.protectedAsset) await asset.unlock(zipPath,signal);
 
       onProgress({ phase: 'extract' });
       const unpacked = path.join(work, 'unpacked');
@@ -405,6 +417,7 @@ class KitInstaller extends Installer {
     try {
       const zipPath = path.join(work, 'kit.zip');
       await this.download(asset, zipPath, onProgress, signal);
+      if (asset.protectedAsset) await asset.unlock(zipPath,signal);
 
       onProgress({ phase: 'extract' });
       const unpacked = path.join(work, 'unpacked');

@@ -1,5 +1,7 @@
 {
   "appName": "COTERIA HUB",
   "manifestUrl": "https://raw.githubusercontent.com/COT3RIA/LAUNCHER/main/manifest.json",
-  "updateRepo": "COT3RIA/LAUNCHER"
+  "updateRepo": "COT3RIA/LAUNCHER",
+  "accessUrl": "https://smupkhyovdslxlgsujnw.supabase.co/functions/v1/hub",
+  "telegramBot": "COTERIA_HUB_BOT"
 }

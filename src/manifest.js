@@ -133,7 +133,7 @@ function normalizeKit(k, warnings) {
     version: typeof k.version === 'string' && /^v?\d+(\.\d+)*/.test(k.version) ? k.version.trim() : '1.0',
     tagline: text(k.tagline, 80),
     description: text(k.description, 500),
-    art: imageUrl(k.cover || k.art),
+    art: typeof k.cover==='string' && k.cover.length<=9600 && /^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(k.cover) ? k.cover : imageUrl(k.cover || k.art),
     badge: text(k.badge, 16),
     guide: guideUrl(k.guide),
     homepage: typeof k.homepage === 'string' && /^https:\/\//i.test(k.homepage) ? k.homepage : '',

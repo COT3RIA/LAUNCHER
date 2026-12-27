@@ -1,6 +1,6 @@
 {
   "name": "coteria-hub",
-  "version": "1.4.9",
+  "version": "1.5.0",
   "description": "COTERIA HUB: каталог, установка и обновление VST3-плагинов COTERIA",
   "main": "main.js",
   "author": "",

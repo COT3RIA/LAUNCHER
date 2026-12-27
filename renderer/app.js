@@ -58,6 +58,7 @@ function h(tag, props = {}, ...kids) {
 }
 
 const ICON = {
+  ticket: ['M3 5h18v5a2 2 0 000 4v5H3v-5a2 2 0 000-4z','M15 5v3m0 3v2m0 3v3'],
   download: ['M12 4v11', 'M7.5 11.5L12 16l4.5-4.5', 'M5 20h14'],
   check: ['M5 12.5l4.5 4.5L19 7.5'],
   folder: ['M3 7.5A2.5 2.5 0 015.5 5H9l2 2.2h7.5A2.5 2.5 0 0121 9.7v7.8a2.5 2.5 0 01-2.5 2.5h-13A2.5 2.5 0 013 17.5v-10z'],
@@ -114,6 +115,8 @@ function sparkle() {
 }
 
 function fmtMB(bytes) {
+  if(bytes<1024)return bytes+(lang==='ru'?' Б':' B');
+  if(bytes<1048576)return Math.round(bytes/1024)+(lang==='ru'?' КБ':' KB');
   const n = (bytes / 1048576).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US', { maximumFractionDigits: 1 });
   return `${n} ${t('mb')}`;
 }
@@ -156,6 +159,7 @@ function visibleItems(kind) {
   const q = state.query.trim().toLowerCase();
   const f = state.filter[kind];
   return list.filter((p) => {
+    if (f.startsWith('category:') && loc(p.tagline)!==f.slice(9)) return false;
     if (f === 'installed' && !isInstalled(p)) return false;
     if (f === 'updates' && p.status !== 'update') return false;
     if (q && ![p.name, loc(p.tagline), loc(p.description)].join(' ').toLowerCase().includes(q)) return false;
@@ -425,7 +429,7 @@ function bindSpin(area, path) {
 
 function artBlock(p, kind) {
   const art = h('div', { class: 'art' });
-  const placeholder = () =>
+  const placeholder = () => kind==='kits'?h('div',{class:'art-ph kit-brand'},h('img',{src:'wordmark.png',alt:''}),h('b',{},loc(p.tagline)||'SAMPLE PACK')):
     h('div', { class: 'art-ph' }, h('span', {}, p.name.trim().charAt(0).toUpperCase()));
   const id = p.id;
   if (kind === 'plugins' && ['atm','cam','reelrec'].includes(id)) {
@@ -460,6 +464,7 @@ function actionPill(kind, p) {
   const pill = (cls, label, ic, onclick) =>
     h(onclick ? 'button' : 'div', { class: `pill ${cls}${onclick ? '' : ' static'}`, type: onclick ? 'button' : null, onclick }, ic ? icon(ic, 15, 2.4) : null, label);
   switch (p.status) {
+    case 'locked': if(p.reward)return pill('up',lang==='ru'?'Подписка':'Subscribe','ticket',()=>promoDialog(p));return pill('up', lang==='ru'?'Промокод':'Redeem','ticket',promoDialog);
     case 'available': return pill('dl', t('download'), 'download', () => run(kind, p.id));
     case 'update': return pill('up', t('update'), 'refresh', () => run(kind, p.id));
     case 'installed':
@@ -488,6 +493,7 @@ function footOf(kind, p) {
 }
 
 function cardMenu(kind, p, anchor) {
+  if(p.locked)return [{label:lang==='ru'?'Активировать промокод':'Redeem a code',icon:'ticket',onclick:promoDialog}];
   const items = [{ header: `v${p.version.replace(/^v/i, '')}${p.size ? ` · ${fmtMB(p.size)}` : ''}` }];
   if (p.guide) items.push({ label: t('guide'), icon: 'doc', onclick: () => openGuide(kind, p, anchor) });
   if (loc(p.changelog)) items.push({ label: t('whatsNew'), icon: 'info', onclick: () => showChangelog(p, anchor) });
@@ -522,6 +528,7 @@ function card(kind, p, index = 0) {
     h('p', { class: 'tag' }, loc(p.tagline) || p.vendor || ''),
     kebab,
     artBlock(p, kind),
+    kind==='kits'&&loc(p.description)?h('p',{class:'kit-copy'},loc(p.description)):null,
     meta,
     footOf(kind, p)
   );
@@ -609,7 +616,9 @@ function renderToolbar() {
     installed: t(kind === 'plugins' ? 'filterInstalled' : 'filterDownloaded'),
     updates: t('filterUpdates'),
   };
-  $('#filterLabel').textContent = labels[state.filter[kind]];
+  const selected=state.filter[kind];
+  if(selected.startsWith('category:')&&!state.data?.kits.some(p=>loc(p.tagline)===selected.slice(9)))state.filter[kind]='all';
+  $('#filterLabel').textContent = labels[state.filter[kind]]||state.filter[kind].slice(9);
   $('#btnFilter').setAttribute('aria-label', t('filter'));
 
   const bulk = $('#btnBulk');
@@ -1468,6 +1477,7 @@ function filterMenu() {
     { label: t('filterAll'), active: current === 'all', onclick: set('all') },
     { label: t(kind === 'plugins' ? 'filterInstalled' : 'filterDownloaded'), active: current === 'installed', onclick: set('installed') },
     { label: t('filterUpdates'), active: current === 'updates', onclick: set('updates') },
+    ...(kind==='kits'?[...new Set((state.data?.kits||[]).map(p=>loc(p.tagline)).filter(Boolean))].sort().map(label=>({label,active:current==='category:'+label,onclick:set('category:'+label)})):[]),
   ];
 }
 
@@ -1476,6 +1486,24 @@ function mainMenu(options) {
   return [
     { header: 'COTERIA HUB' },
     { label: t('menuRefresh'), icon: 'refresh', onclick: () => load() },
+    { label: lang==='ru'?'Активировать промокод':'Redeem a code', icon:'ticket', onclick:promoDialog },
+    ...(d?.metricsReady ? [{
+      label:lang==='ru'?'Статистика установок':'Installation statistics',
+      icon:'info',active:d.metrics,
+      onclick:async()=>{
+        const ru=lang==='ru', on=!d.metrics;
+        const ok=await askConfirm({
+          title:ru?'Статистика установок':'Installation statistics',
+          text:on?(ru?'Разрешить передачу случайного ID установки, версии HUB, ОС, списка установленных бесплатных продуктов COTERIA и их загрузок? Данные не привязаны к аккаунту. Отключить можно здесь же.':'Share a random installation ID, HUB version, OS, installed free COTERIA products and their downloads? No account link. Turn this off here at any time.'):(ru?'Остановить отправку и удалить локальный ID статистики?':'Stop reporting and remove the local statistics ID?'),
+          ok:on?(ru?'Разрешить':'Allow'):(ru?'Отключить':'Disable')
+        });
+        if(!ok)return;
+        const r=await L.metrics(on);
+        if(!r.ok)return toast(r.error);
+        d.metrics=r.enabled;
+        toast(on?(ru?'Статистика включена':'Statistics enabled'):(ru?'Статистика отключена':'Statistics disabled'),'info');
+      }
+    }] : []),
     { label: t('menuOpenVst'), icon: 'folder', onclick: () => L.openFolder('plugins') },
     {
       label: t('menuKitsFolder'),
@@ -1563,3 +1591,124 @@ L.setLang(lang);
 applyStatic();
 render();
 load({ first: true }).then(() => checkUpdate());
+
+async function promoDialog(product=null){
+  closeMenu();
+  if(document.querySelector('dialog.promo[open]'))return;
+  const tr=(ru,en)=>lang==='ru'?ru:en;
+  const dlg=h('dialog',{class:'promo','aria-labelledby':'promoTitle'});
+  const area=h('div',{class:'promo-area'}),message=h('div',{class:'promo-msg',role:'status'});
+  const close=h('button',{class:'icon-btn',type:'button','aria-label':t('close'),onclick:()=>dlg.close()},icon('close'));
+  const title=h('h2',{id:'promoTitle'},tr('Активировать промокод','Redeem a code'));
+  dlg.append(h('header',{},h('b',{},'COTERIA   /   HUB'),title,close),area,message);
+  document.body.append(dlg);dlg.showModal();
+  const note=s=>h('p',{},s);
+  const input=(placeholder,type='text')=>h('input',{type,placeholder,'aria-label':placeholder,required:true,autocomplete:'off',spellcheck:'false',maxlength:type==='email'?254:64});
+  const btn=(label,fn,primary=false)=>h('button',{class:primary?'primary':'',type:'button',onclick:fn},label);
+  const errors={
+    botOpen:tr('Открой Telegram вручную и отправь боту /login.','Open Telegram manually and send /login to the bot.'),
+    telegram:tr('Выйди и войди через привязанный Telegram.','Sign out and sign in with your linked Telegram.'),
+    setup:tr('Сервис активации ещё не подключён.','Activation is not configured yet.'),
+    slow:tr('Слишком много попыток. Попробуй через 10 минут.','Too many attempts. Try again in 10 minutes.'),
+    linked:tr('Этот способ входа уже привязан.','That sign-in method is already linked.'),
+    login:tr('Войди снова.','Sign in again.'),
+    recent:tr('Для привязки выйди и войди снова.','Sign out and back in before linking.'),
+    invalid:tr('Проверь код, срок действия и получателя.','Check the code, its expiry and recipient.'),
+    offline:tr('Нет связи с сервисом. Попробуй позже.','Service unavailable. Try again later.')
+  };
+  let busy=false;
+  dlg.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+  async function send(op,data={}){
+    if(busy)return;
+    busy=true;message.textContent=tr('Подожди…','Please wait…');
+    area.inert=true;close.disabled=true;
+    try{
+      const r=await L.promo(op,data);
+      if(!r.ok){message.textContent=errors[r.reason]||errors.offline;return}
+      message.textContent='';return r;
+    }catch{message.textContent=errors.offline}
+    finally{busy=false;area.inert=false;close.disabled=false}
+  }
+  function auth(provider,link=false){
+    message.textContent='';
+    title.textContent=link?tr('Привязать ','Link ')+(provider==='email'?'Email':'Telegram'):tr('Вход в COTERIA','Sign in to COTERIA');
+    const address=input('Email','email'),key=input(tr('Код входа','Sign-in code'));
+    const mail=provider==='email';
+    const consent=document.createElement('input'),label=document.createElement('label');
+    consent.type='checkbox';consent.style.cssText='width:16px;height:16px;margin-right:8px;vertical-align:middle';
+    label.style.cssText='font-size:12px;line-height:1.45;cursor:pointer';
+    label.append(consent,tr('Разрешаю связать этот вход со ссылкой, по которой я вступил в Telegram-канал. Необязательно.','Allow matching this sign-in to my Telegram channel invite link. Optional.'));
+    if(mail){key.autocomplete='one-time-code';key.inputMode='numeric'}
+    const get=btn(mail?tr('Отправить код','Send code'):tr('Открыть Telegram','Open Telegram'),async()=>{
+      if(mail&&!address.reportValidity())return;
+      if(await send(mail?'email':'bot',{email:address.value.trim()})){
+        message.textContent=mail?tr('Проверь почту.','Check your inbox.'):tr('Нажми Start или отправь /login в личном чате с ботом.','Press Start or send /login in the private bot chat.');
+        key.focus();
+      }
+    });
+    const confirm=btn(link?tr('Подтвердить привязку','Confirm link'):tr('Войти','Sign in'),async()=>{
+      if(!key.reportValidity()||(mail&&!address.reportValidity()))return;
+      if(mail&&!/^\d{6,10}$/.test(key.value.trim())){message.textContent=tr('Введи цифровой код из письма.','Enter the numeric code from your email.');return}
+      if(await send(link?'link':'login',{provider,email:address.value.trim(),key:key.value.trim(),consent:!mail&&consent.checked})){
+        await load();await home();
+      }
+    },true);
+    key.onkeydown=e=>{if(e.key==='Enter')confirm.click()};
+    area.replaceChildren(note(mail?tr(link?'Подтверди почту кодом из письма. Оба способа входа откроют один профиль.':'Получи код на свою почту.',link?'Verify your email to use both sign-in methods for this profile.':'Get a code in your inbox.'):tr('Если Telegram не открылся, найди @COTERIA_HUB_BOT вручную и отправь /login. Никому не передавай код.','If Telegram doesn’t open, find @COTERIA_HUB_BOT manually and send /login. Never share the code.')),
+      ...(mail?[address]:[]),get,key,...(mail?[]:[label]),confirm,btn(tr('Назад','Back'),home));
+  }
+  async function home(){
+    title.textContent=tr('Активировать промокод','Redeem a code');
+    const me=await send('status');
+    if(!me){area.replaceChildren(btn(tr('Повторить','Retry'),home),btn(tr('Выйти из аккаунта','Sign out'),logout));return}
+    if(!me.profile){
+      area.replaceChildren(note(tr('Войди, чтобы сохранить плагины и паки в своём профиле.','Sign in to keep plugins and packs in your profile.')),
+        btn(tr('Войти через Telegram','Continue with Telegram'),()=>auth('telegram'),true),
+        ...(me.emailEnabled?[btn(tr('Войти по email','Continue with email'),()=>auth('email')),
+        note(tr('Уже есть профиль? Войди привычным способом и привяжи второй внутри профиля.','Already registered? Use your original sign-in method, then link another one in your profile.'))]:[]));
+      if(!me.ready){message.textContent=errors.setup;area.querySelectorAll('button').forEach(b=>b.disabled=true)}
+      return;
+    }
+        if(product?.reward){
+      const r=product.reward;
+      title.textContent=product.name;
+      area.replaceChildren(note(r.channels.length===1?tr('Подпишись на канал','Join the channel'):r.match==='all'?tr('Подпишись на все каналы','Join all channels'):tr('Подпишись на любой из каналов','Join any one channel')));
+      for(const c of r.channels)area.append(c.username?btn(c.title,()=>send('channel',{username:c.username})):note(c.title));
+      if(r.days)area.append(note(tr('Дней на канал с первой проверки: ','Days per channel from first check: ')+r.days+'. '+(r.resume?tr('При отписке срок ставится на паузу.','Leaving pauses progress.'):tr('При отписке срок обнуляется.','Leaving resets progress.'))));
+      area.append(note(r.revoke?tr('Скачивания и обновления доступны только при выполнении условий.','Downloads and updates require an eligible subscription.'):tr('Полученная награда останется в профиле.','Once claimed, the reward stays on your account.')));
+      if(me.providers.includes('telegram')){
+        area.append(btn(tr('Проверить подписку','Check subscription'),async()=>{
+          const res=await send('verify',{pid:product.id});if(!res)return;
+          await load();
+          if(res.eligible||res.skip){dlg.close();toast(tr('Доступ открыт','Access granted'),'info');return}
+          message.textContent=res.joined?tr('Осталось дней: ','Days remaining: ')+Math.max(0,r.days-res.days):tr('Подписка пока не подтверждена.','Subscription not confirmed yet.');
+        },true));
+      }else area.append(btn(tr('Привязать Telegram','Link Telegram'),()=>auth('telegram',true),true));
+      area.append(btn(tr('Ввести промокод','Redeem a code'),()=>{product=null;home()}),btn(tr('Выйти','Sign out'),logout));
+      return
+    }
+
+    const code=input(tr('Введи промокод','Promo code'));
+    code.maxLength=48;
+    const activate=btn(tr('Активировать','Redeem'),async()=>{
+      if(!code.reportValidity())return;
+      const result=await send('redeem',{code:code.value.trim()});
+      if(!result)return;
+      code.value='';await load();
+      const kind=['plugins','kits'].find(k=>state.data?.[k].some(p=>p.id===result.pid&&!p.locked));
+      if(!kind){message.textContent=tr('Доступ сохранён. Обнови каталог.','Access saved. Refresh the catalog.');return}
+      const item=state.data[kind].find(p=>p.id===result.pid);
+      state.filter[kind]='all';state.query='';$('#search').value='';setTab(kind);render();
+      dlg.close();
+      toast(item.name+' · '+(result.already?tr('Уже в библиотеке','Already in your library'):tr('Доступ открыт','Unlocked')),'info');
+      document.querySelector('[data-key="'+CSS.escape(keyOf(kind,item.id))+'"]')?.scrollIntoView({block:'center'});
+    },true);
+    code.onkeydown=e=>{if(e.key==='Enter')activate.click()};
+    area.replaceChildren(note(tr('Профиль ','Profile ')+me.profile.slice(0,8)+'  ·  '+me.providers.join(' + ')),code,activate);
+    for(const p of (me.emailEnabled?['telegram','email']:['telegram']))if(!me.providers.includes(p))area.append(btn(tr('Привязать ','Link ')+(p==='email'?'Email':'Telegram'),()=>auth(p,true)));
+    area.append(btn(tr('Выйти из аккаунта','Sign out'),logout));code.focus();
+  }
+  async function logout(){if(await send('logout')){await load();await home()}}
+  dlg.addEventListener('close',()=>dlg.remove());
+  await home();
+}

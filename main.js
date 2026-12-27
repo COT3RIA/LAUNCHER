@@ -36,6 +36,7 @@ const KINDS = ['plugins', 'kits'];
 const running = new Map(); // "kind:id" -> AbortController
 const installers = {}; // plugins / kits
 let settings = null;
+let privateHub,analytics;
 let current = null; // последний загруженный манифест
 let win = null;
 let tray = null;
@@ -127,7 +128,8 @@ function describe(kind, item) {
     badge: item.badge,
     guide: Boolean(item.guide),
     size: asset ? asset.size : 0,
-    status,
+    locked: !!item.locked,reward:item.reward,
+    status: item.locked ? 'locked' : status,
     installedVersion: rec ? rec.version : null,
   };
 }
@@ -189,6 +191,7 @@ function createWindow() {
 }
 
 function registerIpc() {
+  ipcMain.handle('access:command', (_event,op,data) => privateHub.command(op,data));
   const wrap = (fn) => async (...args) => {
     try {
       return { ok: true, ...(await fn(...args)) };
@@ -204,6 +207,13 @@ function registerIpc() {
   }
 
   ipcMain.handle(
+    'metrics:change',wrap(async(_event,on)=>{
+      const result=analytics.change(on);
+      analytics.report(current,installers);
+      return result;
+    })
+  );
+  ipcMain.handle(
     'catalog:list',
     wrap(async () => {
       if (!config.manifestUrl) throw new Error(t('noManifestUrl'));
@@ -211,8 +221,11 @@ function registerIpc() {
         source: config.manifestUrl,
         cacheFile: path.join(app.getPath('userData'), 'manifest-cache.json'),
       });
+      try { await privateHub.extend(manifest); } catch { manifest.warnings.push('Access service unavailable'); }
       current = manifest;
+      analytics.report(current,installers);
       return {
+        metrics: analytics.enabled(),metricsReady: analytics.ready,
         appName: config.appName,
         version: app.getVersion(),
         vst3Dir: installers.plugins.vst3Dir,
@@ -233,17 +246,23 @@ function registerIpc() {
       checkKind(kind);
       const item = find(kind, id);
       if (!item) throw new Error(t('pluginNotFound'));
+      if (item.locked) throw Error('Access denied');
       const key = `${kind}:${id}`;
       if (running.has(key)) throw new Error(t('alreadyRunning'));
       const ctrl = new AbortController();
       running.set(key, ctrl);
+      let downloaded=false;
       try {
         await installers[kind].install(item, {
           signal: ctrl.signal,
-          onProgress: (p) => event.sender.send('install:progress', { kind, id, ...p }),
+          onProgress: (p) => {
+            if(p.phase==='extract') downloaded=true;
+            event.sender.send('install:progress', { kind,id,...p });
+          },
         });
       } finally {
         running.delete(key);
+        analytics.report(current,installers,downloaded && !('locked' in item) ? key : null);
       }
       return {};
     })
@@ -255,6 +274,7 @@ function registerIpc() {
       checkKind(kind);
       if (running.has(`${kind}:${id}`)) throw new Error(t('waitInstall'));
       const res = await installers[kind].uninstall(id);
+      analytics.report(current,installers);
       if (res && res.manual) {
         // деинсталлятор неизвестен: открываем системный список приложений
         if (process.platform === 'win32') shell.openExternal('ms-settings:appsfeatures').catch(() => {});
@@ -417,6 +437,8 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(async () => {
     const dataDir = app.getPath('userData');
+    analytics = require('./src/metrics').metrics(config.accessUrl,dataDir,app.getVersion());
+    privateHub = require('./src/access').access(config,dataDir,require('electron').safeStorage,shell);
     const tmpDir = path.join(app.getPath('temp'), 'coteria-hub');
     settings = await new Settings(path.join(dataDir, 'settings.json')).load();
 
